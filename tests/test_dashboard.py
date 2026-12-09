@@ -3,6 +3,7 @@ from pathlib import Path
 from streamlit.testing.v1 import AppTest
 
 from pipeline import StreamingExperiment
+from tests.conftest import kpi_values
 from tests.test_morris_pipeline import StubProjector
 
 
@@ -20,7 +21,7 @@ def test_real_dashboard_three_views_and_gateway_filter(real_run):
     app.run()
     assert not app.exception
     assert len(app.tabs) == 5
-    assert [m.value for m in app.metric if m.label == "Fallos exactos"] == ["97.440", "98.206"]
+    assert kpi_values(app, "Fallos exactos") == ["97.440", "98.206"]
     assert "13,951" in " ".join(m.value for m in app.markdown)
     app.session_state["dashboard_view"] = "Mapa UMAP y grupos"
     app.run()
@@ -126,7 +127,7 @@ def test_ui_review_uses_same_figures_without_generator(real_run, monkeypatch):
     assert not app.exception
     assert len(app.tabs) == 5
     assert app.session_state["reviewed"].summary["morris"]["Cobalto"]["exacto_csv"] == 98206
-    assert [m.value for m in app.metric if m.label == "Fallos exactos"] == ["97.440", "98.206"]
+    assert kpi_values(app, "Fallos exactos") == ["97.440", "98.206"]
 
 
 def test_failed_run_rerun_stays_usable(tmp_path):
@@ -165,7 +166,7 @@ def test_ui_kpis_reset_filters_and_reuse_snapshot(real_run, monkeypatch):
     app.session_state["experiment"] = exp
     app.run()
     expected_accounts = raw.loc[(raw.pasarela == "Cobalto") & (raw.id > 3000), "cuentas"].mean()
-    assert next(m.value for m in app.metric if m.label == "Cuentas en Cobalto") == number(expected_accounts, 2)
+    assert kpi_values(app, "Cuentas en Cobalto")[0] == number(expected_accounts, 2)
     cached = app.session_state["dashboard_snapshot"][1]
     app.session_state["dashboard_view"] = "Mapa UMAP y grupos"
     app.run()

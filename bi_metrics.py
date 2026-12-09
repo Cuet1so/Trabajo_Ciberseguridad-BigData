@@ -25,6 +25,20 @@ def number(value: float | int, decimals: int = 0, *, signed: bool = False) -> st
 
 
 @dataclass(frozen=True)
+class Kpi:
+    """Tarjeta KPI: la cifra ya formateada y el tipo de medida que representa."""
+    label: str
+    value: str
+    kind: str  # Acumulado, Media/min, Provisional o Definitivo
+    note: str
+    help: str = ""
+    delta: str | None = None
+    trend: str = "flat"  # up, down o flat: dirección del cambio
+    tone: str = "neutral"  # neutral, alert o calm: lectura del cambio, nunca solo por color
+    accent: str = "#2563EB"
+
+
+@dataclass(frozen=True)
 class MetricChange:
     before: float
     after: float

@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 
 from bi_metrics import PERIOD_NAMES, PROFILE_NAMES
 from config import GATEWAYS
-from ui_theme import CLUSTER_COLORS, GATEWAY_COLORS, INK, chart_style
+from ui_theme import CLUSTER_COLORS, FONT, FONT_NUM, GATEWAY_COLORS, INK, chart_style
 
 
 def morris_evolution(history: pd.DataFrame) -> go.Figure:
@@ -16,7 +16,7 @@ def morris_evolution(history: pd.DataFrame) -> go.Figure:
     for gateway in GATEWAYS:
         for prefix, title, dash in (("real", "exacto", "solid"), ("morris", "Morris", "dot")):
             fig.add_trace(go.Scatter(x=history.instante, y=history[f"{prefix}_{gateway}"], mode="lines",
-                                    name=f"{gateway} {title}", line={"color": GATEWAY_COLORS[gateway], "dash": dash, "width": 2.5},
+                                    name=f"{gateway} {title}", line={"color": GATEWAY_COLORS[gateway], "dash": dash, "width": 2},
                                     hovertemplate="%{x|%d/%m %H:%M}<br>%{y:,.0f} intentos fallidos<extra>%{fullData.name}</extra>"))
     chart_style(fig, height=350)
     fig.update_layout(yaxis_title="Intentos fallidos acumulados", hovermode="x unified")
@@ -31,12 +31,12 @@ def morris_error(history: pd.DataFrame) -> go.Figure:
         exact = history[f"real_{gateway}"]
         relative = 100*(history[f"morris_{gateway}"]-exact).abs().div(exact.where(exact.ne(0))).fillna(0)
         fig.add_trace(go.Scatter(x=history.instante, y=relative, name=gateway, mode="lines",
-                                line={"color": GATEWAY_COLORS[gateway], "width": 2.5},
+                                line={"color": GATEWAY_COLORS[gateway], "width": 2},
                                 hovertemplate="%{x|%d/%m %H:%M}<br>Error: %{y:.2f} %<extra>%{fullData.name}</extra>"))
     chart_style(fig, height=350)
     fig.update_layout(yaxis_title="Error absoluto / exacto (%)", hovermode="x unified")
     fig.update_yaxes(rangemode="tozero", ticksuffix=" %")
-    fig.update_xaxes(type="date", tickformat="%d/%m\n%H:%M", nticks=4)
+    fig.update_xaxes(type="date", tickformat="%d/%m\n%H:%M", nticks=4, tickangle=0)
     return fig
 
 
@@ -49,7 +49,7 @@ def umap_map(points: pd.DataFrame, all_points: pd.DataFrame, centers: np.ndarray
                      color_discrete_map=CLUSTER_COLORS, category_orders={"grupo": ["0", "1", "2"]},
                      custom_data=["id", "instante", "pasarela", "fallos", "cuentas", "ips_origen", "cluster", "fase", "perfil"],
                      render_mode="webgl", opacity=.65)
-    fig.update_traces(marker={"size": 5}, hovertemplate=(
+    fig.update_traces(marker={"size": 5, "line": {"width": 0}}, hovertemplate=(
         "<b>Grupo %{customdata[6]} · %{customdata[2]}</b><br>"
         "ID %{customdata[0]} · %{customdata[7]}<br>Instante: %{customdata[1]}<br>"
         "Fallos/min: %{customdata[3]}<br>Cuentas/min: %{customdata[4]}<br>IP/min: %{customdata[5]}<br>"
@@ -84,11 +84,11 @@ def umap_map(points: pd.DataFrame, all_points: pd.DataFrame, centers: np.ndarray
 def profile_heatmap(cross: pd.DataFrame) -> go.Figure:
     fig = go.Figure(go.Heatmap(z=cross.to_numpy(), x=[PROFILE_NAMES[p] for p in cross.columns],
                               y=[f"Grupo {int(c)}" for c in cross.index], zmin=0, zmax=100,
-                              colorscale=[[0, "#F0F4FA"], [.5, "#A8C6F7"], [1, "#2864DD"]],
-                              texttemplate="%{z:.1f} %", textfont={"size": 15}, showscale=False,
+                              colorscale=[[0, "#F1F5F9"], [.5, "#93C5FD"], [1, "#1D4ED8"]],
+                              texttemplate="%{z:.1f} %", textfont={"size": 14, "family": FONT_NUM}, showscale=False,
                               xgap=5, ygap=5, hovertemplate="%{y}<br>%{x}: %{z:.2f} % del grupo<extra></extra>"))
     chart_style(fig, height=250, legend=False)
-    fig.update_yaxes(autorange="reversed", showgrid=False)
+    fig.update_yaxes(autorange="reversed", showgrid=False, tickfont={"family": FONT, "size": 12})
     fig.update_xaxes(tickfont={"size": 12})
     return fig
 
@@ -99,13 +99,15 @@ def group_distribution(stats: pd.DataFrame) -> go.Figure:
     for cluster in range(3):
         values = stats[f"porcentaje_grupo_{cluster}"]
         fig.add_trace(go.Bar(x=values, y=labels, name=f"Grupo {cluster}", orientation="h",
-                            marker_color=CLUSTER_COLORS[str(cluster)], texttemplate="%{x:.1f} %", textposition="inside",
-                            insidetextfont={"color": "white", "size": 12}, insidetextanchor="middle", customdata=stats.minutos.to_numpy(),
+                            marker={"color": CLUSTER_COLORS[str(cluster)], "line": {"color": "white", "width": 2}},
+                            texttemplate="%{x:.1f} %", textposition="inside",
+                            insidetextfont={"color": "white", "size": 12, "family": FONT_NUM}, insidetextanchor="middle", customdata=stats.minutos.to_numpy(),
                             hovertemplate="%{y}<br>%{x:.2f} % · %{customdata} resúmenes<extra>%{fullData.name}</extra>"))
     chart_style(fig, height=280)
     fig.update_layout(barmode="stack", bargap=.36, uniformtext={"minsize": 10, "mode": "hide"})
-    fig.update_xaxes(range=[0, 100], ticksuffix=" %", showgrid=True, gridcolor="#e9eef5", title=None)
-    fig.update_yaxes(autorange="reversed", showgrid=False, title=None)
+    fig.update_xaxes(range=[0, 100], ticksuffix=" %", showgrid=True, gridcolor="#E8EDF3", title=None,
+                     tickfont={"family": FONT_NUM, "size": 11})
+    fig.update_yaxes(autorange="reversed", showgrid=False, title=None, tickfont={"family": FONT, "size": 12})
     return fig
 
 
@@ -116,6 +118,7 @@ def before_after(stats: pd.DataFrame, metric: str, unit: str) -> go.Figure:
         fig.add_trace(go.Bar(x=subset.mitad.map(PERIOD_NAMES), y=subset[metric], name=gateway,
                             marker={"color": GATEWAY_COLORS[gateway], "cornerradius": 3},
                             texttemplate="%{y:.2f}", textposition="outside", cliponaxis=False,
+                            outsidetextfont={"color": INK, "family": FONT_NUM, "size": 12},
                             hovertemplate=f"%{{x}}<br>%{{y:.3f}} {unit}<extra>{gateway}</extra>"))
     chart_style(fig, height=300)
     fig.update_layout(barmode="group", bargap=.38, bargroupgap=.08, yaxis_title=unit)

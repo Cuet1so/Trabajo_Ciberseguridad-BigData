@@ -44,3 +44,11 @@ def real_run(tmp_path_factory):
     finally:
         patch.undo()
     return exp, calls
+
+
+def kpi_values(app, label: str) -> list[str]:
+    """Valores de las tarjetas KPI HTML con esa etiqueta, en orden de aparición."""
+    import re
+    from html import escape
+    pattern = re.compile(rf'data-kpi="{re.escape(escape(label, quote=True))}".*?<div class="cd-kpi-value">([^<]*)</div>', re.S)
+    return [value for m in app.markdown for value in pattern.findall(m.value)]

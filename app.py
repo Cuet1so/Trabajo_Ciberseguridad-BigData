@@ -8,8 +8,8 @@ from uuid import uuid4
 
 import streamlit as st
 
-from dashboard import render_dashboard
-from ui_theme import apply_theme, page_header
+from dashboard import header_detail, render_dashboard
+from ui_theme import app_header, apply_theme, sidebar_brand
 from ui_runtime import UI_LOCK, serialized_ui_operation
 from bi_metrics import number
 from detection import DetectionConfig
@@ -43,7 +43,8 @@ if home_tab.open:
 st.session_state.setdefault("dashboard_view", st.session_state.get("last_dashboard_view", "Fallos y Morris"))
 
 with simulation_tab:
-    page_header()
+    # La cabecera se rellena al final: así muestra el evento ya procesado en este rerun.
+    header_slot = st.empty()
 
 
     @serialized_ui_operation
@@ -71,7 +72,7 @@ with simulation_tab:
 
 
     with st.sidebar:
-        st.markdown('<div class="brand"><div class="brand-mark">C</div><div><div class="brand-name">CYBER DATA</div><div class="brand-sub">Observatorio de autenticación</div></div></div>', unsafe_allow_html=True)
+        sidebar_brand()
         st.subheader("Fuente de datos")
         mode = st.radio("Modo", ["Simulación", "Revisión"], index=1 if args.review else 0, key="mode", horizontal=True, persist_state="session", on_change="rerun")
         if st.session_state.get("previous_mode", mode) != mode:
@@ -80,24 +81,8 @@ with simulation_tab:
         if mode == "Simulación":
             exp = st.session_state.get("experiment")
             frozen = exp is not None and not exp.is_finished
-            st.caption("Genera y procesa desde el evento 1. Cada inicio conserva las ejecuciones anteriores.")
-            st.divider()
-            st.subheader("Reproducción")
-            if exp is None:
-                st.button("Iniciar simulación", on_click=start, key="start", type="primary", width="stretch")
-            else:
-                if st.button("Pausar" if clock.playing else "Reanudar", disabled=exp.is_finished or exp.failed, key="play", type="primary", width="stretch"):
-                    clock.pause() if clock.playing else clock.resume(monotonic())
-                if st.button("Siguiente lote", disabled=clock.playing or exp.is_finished or exp.failed, key="step", width="stretch"):
-                    try:
-                        with UI_LOCK:
-                            exp.step()
-                    except Exception as exc:
-                        st.error(f"Error al procesar: {exc}")
-            interval = st.select_slider("Segundos entre actualizaciones", options=[.1, .3, .6, 1.0, 2.0, 5.0], value=.6, key="speed", persist_state="session", on_change="rerun")
-            if interval != clock.interval:
-                clock.set_interval(interval, monotonic())
-            st.caption("Primera proyección: 300. Después, un lote de 100 por actualización.")
+            st.caption("Genera y procesa desde el evento 1. Cada inicio conserva las ejecuciones anteriores. "
+                       "Los controles de reproducción están sobre el panel.")
             with st.expander("Configurar la próxima simulación"):
                 st.text_input("Carpeta de ejecuciones", "ejecuciones", key="runs_directory", disabled=frozen)
                 st.caption("Detector exploratorio: umbrales configurables antes del inicio.")
@@ -142,6 +127,27 @@ with simulation_tab:
         st.caption("Simulación académica. Los patrones y las alertas requieren contexto adicional para investigar un incidente real.")
 
 
+    if mode == "Simulación":
+        with st.container(border=True, key="card_controls"):
+            exp = st.session_state.get("experiment")
+            primary, secondary, speed, note = st.columns([1, 1, 1.7, 1.6], vertical_alignment="center")
+            if exp is None:
+                primary.button("Iniciar simulación", on_click=start, key="start", type="primary", width="stretch")
+            else:
+                if primary.button("Pausar" if clock.playing else "Reanudar", disabled=exp.is_finished or exp.failed, key="play", type="primary", width="stretch"):
+                    clock.pause() if clock.playing else clock.resume(monotonic())
+                if secondary.button("Siguiente lote", disabled=clock.playing or exp.is_finished or exp.failed, key="step", width="stretch"):
+                    try:
+                        with UI_LOCK:
+                            exp.step()
+                    except Exception as exc:
+                        st.error(f"Error al procesar: {exc}")
+            interval = speed.select_slider("Segundos entre actualizaciones", options=[.1, .3, .6, 1.0, 2.0, 5.0], value=.6, key="speed", persist_state="session", on_change="rerun",
+                                         format_func=lambda seconds: f"{number(seconds, 1)} s")
+            if interval != clock.interval:
+                clock.set_interval(interval, monotonic())
+            note.caption("Primera proyección en el evento 300. Después, un lote de 100 eventos por actualización.")
+
     def install_playback_timer() -> None:
         # El fragmento solo procesa. Las pestañas viven en el árbol principal:
         # evita rutas delta inválidas al sustituir su contenido dinámicamente.
@@ -179,6 +185,15 @@ with simulation_tab:
     if mode == "Simulación":
         install_playback_timer()
 
+    def header(status: str, tone: str, run=None, line: str = "") -> None:
+        events = 0 if run is None else run.event_count
+        detail = header_detail(run) if run is not None else "Sin eventos recibidos"
+        with header_slot.container():
+            app_header(status=status, tone=tone, events=events, total=6000, detail=detail,
+                       meta=f"minuto simulado {number(events//2)}")
+            if line:
+                st.caption(line)
+
     @serialized_ui_operation
     def live() -> None:
         if mode == "Revisión":
@@ -186,38 +201,46 @@ with simulation_tab:
                 st.error(f"No se puede revisar: {st.session_state.review_error}. Selecciona una ejecución completa o corrige la ruta y pulsa Cargar ejecución.")
             run = st.session_state.get("reviewed")
             if run is None:
-                st.info("Carga una ejecución terminada. La ejecución de referencia está en la carpeta «.».")
+                header("Revisión sin cargar", "paused")
+                st.info("Carga una ejecución terminada desde la barra lateral. La ejecución de referencia está en la carpeta «.».")
                 return
             source = "Ejecución de referencia incluida" if Path(run.output_dir).resolve() == Path(".").resolve() else str(run.output_dir)
-            st.caption(f"Modo revisión · Integridad verificada · {source}")
+            header("Integridad verificada", "review", run, f"Modo revisión · Integridad verificada · {source}")
         else:
             if "start_error" in st.session_state:
                 st.error(st.session_state.start_error)
             run = st.session_state.get("experiment")
             if run is None:
-                st.info("Inicia una simulación desde la barra lateral o elige Revisión para explorar la ejecución guardada en «.».")
-                st.subheader("Tres preguntas para interpretar el experimento")
-                for column, title, text in zip(st.columns(3), ("¿Cuántos fallos?", "¿Qué patrones?", "¿Qué ha cambiado?"), ("Contrasta el recuento exacto de los CSV con los ocho registros Morris.", "Explora los puntos UMAP y caracteriza los tres grupos K-means.", "Compara cuentas, fallos e IP entre periodos y pasarelas."), strict=True):
-                    with column, st.container(border=True):
-                        st.markdown(f"**{title}**")
-                        st.write(text)
+                header("Sin iniciar", "paused", None, "Estado: sin iniciar · pulsa Iniciar simulación para generar el evento 1.")
+                st.markdown(
+                    '<div class="cd-empty"><h2>El panel se llena a medida que llegan los eventos</h2>'
+                    '<p>Al pulsar Iniciar simulación se generan los 300 primeros resúmenes, se ajustan UMAP y K-means '
+                    'y aparecen las tres vistas. También puedes elegir Revisión en la barra lateral para abrir la ejecución guardada en «.».</p>'
+                    '<div class="cd-qa"><div><b>¿Cuántos fallos?</b><span>Contrasta el recuento exacto de los CSV con los ocho registros Morris.</span></div>'
+                    '<div><b>¿Qué patrones?</b><span>Explora los puntos UMAP y caracteriza los tres grupos K-means.</span></div>'
+                    '<div><b>¿Qué ha cambiado?</b><span>Compara cuentas, fallos e IP entre periodos y pasarelas.</span></div></div></div>',
+                    unsafe_allow_html=True)
                 return
             if run.failed:
                 clock.pause()
+                header("Error de procesamiento", "error", run)
                 st.error("Ejecución incompleta por un error de procesamiento. Los archivos recibidos se conservan; "
                          "utiliza el reinicio confirmado para comenzar otra ejecución.")
-                st.progress(run.event_count/6000, text=f"{run.event_count} eventos recibidos antes del error")
+                st.caption(f"{number(run.event_count)} eventos recibidos antes del error")
                 return
             if "processing_error" in st.session_state:
                 st.error(f"La ejecución se ha detenido: {st.session_state.processing_error}")
             if run.is_finished:
+                badge, tone = "Finalizada", "done"
                 status = "Finalizada · 6.000 eventos procesados; resultados exportados y sellados en la carpeta de la ejecución."
             elif clock.playing:
+                badge, tone = "En marcha", "live"
                 status = (f"En marcha · siguiente lote cada {number(clock.interval, 1)} s. "
                           "Navegar o filtrar no genera eventos.")
             else:
+                badge, tone = "En pausa", "paused"
                 status = f"En pausa en el evento {number(run.event_count)} · pulsa Reanudar o Siguiente lote para continuar."
-            st.caption(f"Estado: {status}")
+            header(badge, tone, run, f"Estado: {status}")
         render_dashboard(run)
 
 

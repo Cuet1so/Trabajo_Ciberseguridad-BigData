@@ -33,9 +33,9 @@ def main() -> None:
         assert response and response.status == 200
         expect(page.get_by_role("tab", name="Inicio", exact=True)).to_be_visible(timeout=60000)
         page.get_by_role("tab", name="Inicio", exact=True).click()
-        expect(page.get_by_role("button", name="Revisar resultados →", exact=True)).to_be_visible()
+        expect(page.get_by_role("button", name="Revisar resultados", exact=True)).to_be_visible()
         page.screenshot(path=str(args.screenshots/"inicio.png"), full_page=True)
-        page.get_by_role("button", name="Revisar resultados →", exact=True).click()
+        page.get_by_role("button", name="Revisar resultados", exact=True).click()
         expect(page.get_by_role("tab", name="Fallos y Morris", exact=True)).to_be_visible(timeout=60000)
         evidence["inicio"] = "Inicio y revisión directa de referencia, integridad validada"
         expect(page.get_by_text("97.440", exact=True)).to_be_visible()

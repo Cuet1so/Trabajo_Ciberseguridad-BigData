@@ -1,22 +1,25 @@
 [theme]
 base = "light"
-primaryColor = "#2864DD"
-backgroundColor = "#F3F6FA"
-secondaryBackgroundColor = "#EAF0F7"
-textColor = "#16263D"
-font = "sans serif"
-baseRadius = "0.65rem"
-buttonRadius = "0.5rem"
-borderColor = "#DFE6F0"
-dataframeHeaderBackgroundColor = "#EBF0F7"
+primaryColor = "#2563EB"
+backgroundColor = "#F3F5F9"
+secondaryBackgroundColor = "#EEF2F7"
+textColor = "#0F172A"
+# Inter (interfaz) y JetBrains Mono (cifras) desde Google Fonts; sin conexión se usan
+# las fuentes del sistema indicadas como alternativa.
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, system-ui, sans-serif"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap, ui-monospace, monospace"
+baseRadius = "12px"
+buttonRadius = "8px"
+borderColor = "#E2E8F0"
+dataframeHeaderBackgroundColor = "#F1F5F9"
 showWidgetBorder = true
 
 [theme.sidebar]
-primaryColor = "#86B4FF"
-backgroundColor = "#14233B"
-secondaryBackgroundColor = "#213450"
-textColor = "#E9EFF8"
-borderColor = "#39506F"
+primaryColor = "#2563EB"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F5F9"
+textColor = "#0F172A"
+borderColor = "#E2E8F0"
 
 [browser]
 gatherUsageStats = false

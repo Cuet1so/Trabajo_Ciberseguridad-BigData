@@ -1,6 +1,7 @@
 from pathlib import Path
 from streamlit.testing.v1 import AppTest
 from pipeline import StreamingExperiment
+from tests.conftest import kpi_values
 from tests.test_morris_pipeline import StubProjector
 
 
@@ -46,4 +47,4 @@ def test_reference_shortcut_validates_without_generating(monkeypatch):
     assert app.radio(key="mode").value == "Revisión"
     assert app.session_state["reviewed"].event_count == 6000
     assert "experiment" not in app.session_state
-    assert [m.value for m in app.metric if m.label == "Fallos exactos"] == ["97.440", "98.206"]
+    assert kpi_values(app, "Fallos exactos") == ["97.440", "98.206"]
