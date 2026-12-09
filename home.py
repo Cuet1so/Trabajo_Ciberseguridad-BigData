@@ -84,7 +84,7 @@ def reference_preview() -> list[tuple[str, str]]:
     items = [(number(cobalt["cuentas_medias"], 3, signed=True), "cuentas/min en Cobalto entre mitades"),
              (number(cobalt["fallos_medios"], 3, signed=True), "fallos/min en Cobalto en el mismo periodo"),
              (number(did, 3, signed=True), "cuentas/min descontado el cambio de Ámbar"),
-             (f"{number(morris['error_relativo_porcentaje'], 2)} %", "error de Morris en Cobalto")]
+             (f"{number(morris['error_relativo_porcentaje'], 2)}\u00a0%", "error de Morris en Cobalto")]
     return items
 
 
@@ -133,7 +133,7 @@ def render_home() -> None:
     simulation, review = st.columns(2)
     with simulation, st.container(border=True, key="card_home_simulation", height="stretch"):
         st.markdown(
-            '<div class="hm-action"><h3>Controles de simulación</h3>'
+            '<div class="hm-action"><h3>Qué incluye la simulación</h3>'
             '<p>Genera los eventos desde el ID 1 y controla la reproducción.</p><ul class="hm-list">'
             '<li>Primera proyección en el evento 300; después, un lote de 100 por actualización.</li>'
             '<li>Pausa, avanza lote a lote o cambia la velocidad sin perder lo recibido.</li>'

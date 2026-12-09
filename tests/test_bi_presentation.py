@@ -139,3 +139,20 @@ def test_spread_group_contrast_uses_observed_composition(real_run):
     # El grupo identificado a posteriori reproduce la frecuencia del perfil en los 4 bloques.
     np.testing.assert_allclose(data.periods[f"porcentaje_grupo_{group}"],
                                data.periods["porcentaje_fallos_repartidos"], atol=1.0)
+
+
+@pytest.mark.parametrize(("accounts", "failures", "reading"), [
+    (0, 3, "alcance medio sobre las cuentas se mantiene"),
+    (-2, 0, "oculta el descenso"),
+    (3, -1, "oculta el aumento"),
+    (3, 1, "subestima"),
+    (-2, -3, "también muestra un descenso"),
+])
+def test_volume_answer_follows_run_changes(accounts, failures, reading):
+    from bi_metrics import MetricChange
+    from dashboard import _volume_reading
+
+    def change(delta):
+        return MetricChange(10, 10 + delta, delta, 10 * delta)
+
+    assert reading in _volume_reading(change(accounts), change(failures))

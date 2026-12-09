@@ -42,7 +42,7 @@ def check_kpi_alignment(page: Page) -> dict:
             "diferencia_alturas_px": round(differences["height"], 2)}
 
 
-def check_help(page: Page, button: Locator, *, keyboard: bool, touch: bool) -> int:
+def check_help(page: Page, button: Locator, *, keyboard: bool, touch: bool) -> dict:
     button.scroll_into_view_if_needed()
     if keyboard:
         button.focus()
@@ -54,19 +54,22 @@ def check_help(page: Page, button: Locator, *, keyboard: bool, touch: bool) -> i
     tip = page.get_by_role("tooltip")
     expect(tip).to_be_visible()
     expect(tip).to_have_attribute("id", button.get_attribute("aria-describedby"))
-    box = tip.evaluate("""e => {
-        const b = e.getBoundingClientRect();
+    box = button.evaluate("""button => {
+        const e = button.popoverTargetElement;
+        const b = e.getBoundingClientRect(), a = button.getBoundingClientRect();
+        const dx = Math.max(a.left-b.right, b.left-a.right, 0);
+        const dy = Math.max(a.top-b.bottom, b.top-a.bottom, 0);
         const painted = [[b.left+5,b.top+5],[b.right-5,b.bottom-5]].every(
             ([x,y]) => e.contains(document.elementFromPoint(x,y)));
-        return {width: Math.round(b.width), fits: b.left >= 0 && b.top >= 0 &&
+        return {width: Math.round(b.width), gap: Math.hypot(dx,dy), fits: b.left >= 0 && b.top >= 0 &&
                 b.right <= innerWidth && b.bottom <= innerHeight && e.scrollWidth <= e.clientWidth+1, painted};
     }""")
-    assert box["fits"] and box["painted"], box
+    assert box["fits"] and box["painted"] and box["gap"] < 20, box
     tip.hover()
     expect(tip).to_be_visible()
     page.keyboard.press("Escape")
     expect(tip).to_be_hidden()
-    return box["width"]
+    return box
 
 
 def chart_geometry(chart: Locator) -> dict:
@@ -134,12 +137,14 @@ def measure_reference(browser: Browser, url: str, width: int, height: int, error
         expect(overview.locator("article")).to_have_count(4)
         if mobile:
             expect(overview.locator("article:visible")).to_have_count(2)
+            expect(overview.locator('[data-kpi="Cuentas en Cobalto"]')).to_be_visible()
+            expect(overview.locator('[data-kpi="Cambio frente a Ámbar"]')).to_be_visible()
             overview.get_by_label("Mostrar indicadores de contexto").check()
         expect(overview.locator("article:visible")).to_have_count(4)
         kpis = check_kpi_alignment(page)
         help_buttons = overview.get_by_role("button")
-        tips = [check_help(page, help_buttons.first, keyboard=True, touch=False),
-                check_help(page, help_buttons.last, keyboard=False, touch=mobile)]
+        tips = [check_help(page, button, keyboard=i == 0, touch=mobile)
+                for i, button in enumerate(help_buttons.all())]
         if mobile:
             overview.get_by_label("Mostrar indicadores de contexto").uncheck()
         error_axis = chart_geometry(precision)["eje_px"]
@@ -159,6 +164,14 @@ def measure_reference(browser: Browser, url: str, width: int, height: int, error
         map_y = top_in_main(page.locator(".st-key-umap_chart .js-plotly-plot"))
 
         page.get_by_role("tab", name="Antes y después").click()
+        evidence_tables = page.locator(".st-key-card_evidence .dvn-scroller")
+        expect(evidence_tables).to_have_count(3)
+        if width <= 1024:
+            bounds = [table.bounding_box() for table in evidence_tables.all()]
+            assert all(a["y"] + a["height"] <= b["y"] for a, b in zip(bounds, bounds[1:])), bounds
+        profile_scroll = evidence_tables.nth(1).evaluate("e => e.scrollWidth - e.clientWidth")
+        if width >= 1024:
+            assert profile_scroll <= 1, (width, profile_scroll)
         page.get_by_text("Guía de defensa · los cinco criterios del enunciado", exact=True).click()
         guide = page.locator(".cd-guide")
         expect(guide.locator("summary")).to_have_count(5)
@@ -170,7 +183,8 @@ def measure_reference(browser: Browser, url: str, width: int, height: int, error
         return {"ancho": width, "alto": height, "cta_simulacion_y": cta[0], "cta_revision_y": cta[1],
                 "pestanas_y": tabs_y, "grafica_volumen_y": volume_y, "mapa_y": map_y,
                 "eje_error_px": error_axis, "eje_matriz_px": heat_width, "guia_px": guide_size,
-                "kpi": kpis, "ayudas_visibles_px": tips}
+                "kpi": kpis, "ayudas_visibles_px": [t["width"] for t in tips],
+                "distancia_ayudas_px": [round(t["gap"], 2) for t in tips], "scroll_perfiles_px": profile_scroll}
     finally:
         page.close()
 

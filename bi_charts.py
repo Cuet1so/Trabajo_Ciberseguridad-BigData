@@ -42,9 +42,9 @@ def morris_error(history: pd.DataFrame) -> go.Figure:
         relative = 100*(history[f"morris_{gateway}"]-exact).abs().div(exact.where(exact.ne(0))).fillna(0)
         fig.add_trace(go.Scatter(x=history.instante, y=relative, name=gateway,
                                 line={"color": GATEWAY_COLORS[gateway], "width": 2},
-                                hovertemplate="%{fullData.name} · %{y:.2f} %<extra></extra>"))
+                                hovertemplate="%{fullData.name} · %{y:.2f}\u00a0%<extra></extra>"))
     _morris_timeline(fig, history, ticks=4)
-    fig.update_yaxes(title="Error relativo absoluto (%)", rangemode="tozero", ticksuffix=" %")
+    fig.update_yaxes(title="Error relativo absoluto (%)", rangemode="tozero", ticksuffix="\u00a0%")
     return fig
 
 
@@ -96,8 +96,8 @@ def profile_heatmap(cross: pd.DataFrame) -> go.Figure:
     fig = go.Figure(go.Heatmap(z=cross.to_numpy(), x=profiles,
                               y=[f"Grupo {int(c)}" for c in cross.index], zmin=0, zmax=100,
                               colorscale=[[0, "#F1F5F9"], [.5, "#93C5FD"], [1, "#1D4ED8"]],
-                              texttemplate="%{z:.1f} %", textfont={"size": 13, "family": FONT_NUM}, showscale=False,
-                              xgap=5, ygap=5, hovertemplate="%{y}<br>%{x}: %{z:.2f} % del grupo<extra></extra>"))
+                              texttemplate="%{z:.1f}\u00a0%", textfont={"size": 13, "family": FONT_NUM}, showscale=False,
+                              xgap=5, ygap=5, hovertemplate="%{y}<br>%{x}: %{z:.2f}\u00a0% del grupo<extra></extra>"))
     chart_style(fig, height=250, legend=False)
     fig.update_yaxes(autorange="reversed", showgrid=False, tickfont={"family": FONT, "size": 12})
     fig.update_xaxes(tickmode="array", tickvals=profiles, ticktext=[name.replace(" ", "<br>", 1) for name in profiles],
@@ -112,13 +112,13 @@ def group_distribution(stats: pd.DataFrame) -> go.Figure:
         values = stats[f"porcentaje_grupo_{cluster}"]
         fig.add_trace(go.Bar(x=values, y=labels, name=f"Grupo {cluster}", orientation="h",
                             marker={"color": CLUSTER_COLORS[str(cluster)], "line": {"color": "white", "width": 2}},
-                            texttemplate="%{x:.1f} %", textposition="inside",
+                            texttemplate="%{x:.1f}\u00a0%", textposition="inside",
                             insidetextfont={"color": INK if cluster == 0 else "white", "size": 12, "family": FONT_NUM},
                             insidetextanchor="middle", customdata=stats.minutos.to_numpy(),
-                            hovertemplate="%{y}<br>%{x:.2f} % · %{customdata} resúmenes<extra>%{fullData.name}</extra>"))
+                            hovertemplate="%{y}<br>%{x:.2f}\u00a0% · %{customdata} resúmenes<extra>%{fullData.name}</extra>"))
     chart_style(fig, height=280)
     fig.update_layout(barmode="stack", bargap=.36, uniformtext={"minsize": 10, "mode": "hide"})
-    fig.update_xaxes(range=[0, 100], ticksuffix=" %", showgrid=True, gridcolor="#E8EDF3", title=None,
+    fig.update_xaxes(range=[0, 100], ticksuffix="\u00a0%", showgrid=True, gridcolor="#E8EDF3", title=None,
                      tickfont={"family": FONT_NUM, "size": 11})
     fig.update_yaxes(autorange="reversed", showgrid=False, title=None, tickfont={"family": FONT, "size": 12})
     return fig

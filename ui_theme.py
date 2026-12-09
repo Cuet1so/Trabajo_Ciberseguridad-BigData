@@ -118,7 +118,8 @@ h1,h2,h3{letter-spacing:-.02em;color:var(--ink)}
 .cd-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px}
 .cd-kpis.cols-4{margin:8px 0 12px}
 .cd-kpis.cols-2{grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr))}.cd-kpis.cols-1{grid-template-columns:1fr}
-.cd-kpis.cols-2 .cd-kpi,.cd-kpis.cols-1 .cd-kpi{box-shadow:none}
+.stVerticalBlock[class*="st-key-card_"] .cd-kpi{border:0;box-shadow:none}
+.cd-kpis.cols-1 .cd-kpi{box-shadow:none}
 .cd-kpi{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:5px;min-width:0;background:var(--surface);
 border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--radius);box-shadow:var(--shadow);padding:13px 15px}
 .cd-kpi-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:start;gap:5px}
@@ -140,7 +141,7 @@ border:0;border-radius:50%;background:transparent;color:var(--subtle);cursor:poi
 background:var(--ink);color:var(--surface);border:0;border-radius:8px;padding:10px 12px;
 box-shadow:0 4px 16px #0f172a33;font:400 .86rem/1.5 system-ui,sans-serif;text-align:left}
 @supports (top:anchor(bottom)){
-  .cd-tip{inset:auto;top:anchor(bottom);left:clamp(10px,calc(anchor(center) - 9rem),calc(100vw - 18rem - 10px));
+  .cd-tip{position-anchor:auto;inset:auto;top:anchor(bottom);left:clamp(10px,calc(anchor(center) - 9rem),calc(100vw - 18rem - 10px));
     margin:3px 0 0;position-try-fallbacks:flip-block}
 }
 /* Cabecera de tarjeta e insight */
@@ -166,14 +167,14 @@ box-shadow:0 4px 16px #0f172a33;font:400 .86rem/1.5 system-ui,sans-serif;text-al
 .cd-group-body{font-size:.84rem;color:var(--muted);line-height:1.55}
 /* Guía de defensa */
 .cd-guide{display:grid;gap:8px;min-width:0}
-.cd-guide details{border:1px solid var(--line);border-radius:8px}
-.cd-guide summary{display:grid;grid-template-columns:1rem minmax(0,1fr) minmax(0,2fr) minmax(0,.8fr);
+.cd-guide .guide-row{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,1fr);align-items:start;border:1px solid var(--line);border-radius:8px}
+.cd-guide summary{display:grid;grid-template-columns:1rem minmax(0,1fr) minmax(0,2fr);
 align-items:baseline;gap:12px;cursor:pointer;padding:12px;font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}
 .cd-guide summary::-webkit-details-marker{display:none}
 .cd-guide summary::before{content:"";width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg)}
 .cd-guide details[open] summary::before{transform:rotate(45deg)}
 .cd-guide .guide-fact{font-weight:500;font-variant-numeric:tabular-nums}
-.cd-guide .guide-view{color:var(--muted);font-size:.82rem;font-weight:500}
+.cd-guide .guide-view{padding:12px;color:var(--muted);font-size:.82rem;line-height:1.5}
 .cd-guide dl{display:grid;grid-template-columns:fit-content(10rem) 1fr;gap:6px 14px;border-top:1px solid var(--line);
 margin:0;padding:12px;color:var(--muted);font-size:.86rem}
 .cd-guide dt{font-weight:600}.cd-guide dd{margin:0}
@@ -189,6 +190,11 @@ margin:0;padding:12px;color:var(--muted);font-size:.86rem}
 [data-testid="stMain"] .st-key-map_filters{grid-template-columns:1fr 1fr 1.1fr 1.35fr;align-items:end}
 [data-testid="stMain"] .st-key-downloads_row{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:8px}
 .st-key-downloads_row button{height:100%;min-height:44px}
+.st-key-card_evidence{container:evidence / inline-size}
+[data-testid="stMain"] .st-key-evidence_tables{display:grid;grid-template-columns:minmax(0,.42fr) minmax(0,.58fr)}
+@container evidence (width < 800px){
+  [data-testid="stMain"] .st-key-evidence_tables{grid-template-columns:minmax(0,1fr)}
+}
 :is(.st-key-morris_charts,.st-key-map_charts,.st-key-comparison_charts) .cd-card-head{min-height:4.2rem}
 @container workspace (max-width:799px){
   [data-testid="stMain"] :is(.st-key-morris_charts,.st-key-map_charts,.st-key-map_selection,.st-key-comparison_charts){grid-template-columns:minmax(0,1fr)}
@@ -206,9 +212,14 @@ margin:0;padding:12px;color:var(--muted);font-size:.86rem}
   .cd-more-kpis{display:flex;grid-column:1/-1;align-items:center;gap:8px;width:fit-content;min-height:32px;
     color:var(--muted);font-size:.85rem;cursor:pointer}
   .cd-more-kpis input{accent-color:var(--blue)}
-  .cd-more-kpis:not(:has(:checked))~.cd-kpi{display:none}
+  .cd-kpis.cols-4{reading-flow:grid-order}
+  .cd-more-kpis{order:1}
+  .cd-kpi.context{order:2}
+  .cd-kpis:has(.cd-more-kpis input:not(:checked)) .cd-kpi.context{display:none}
   .cd-kpi-value{font-size:1.55rem}
   .st-key-map_filters :is(.st-key-group_filter,.st-key-source_filter){grid-column:1/-1}
+  .cd-guide .guide-row{grid-template-columns:minmax(0,1fr)}
+  .cd-guide .guide-view{padding:0 12px 10px 38px}
   .cd-guide summary{grid-template-columns:1rem 1fr;gap:4px 10px}
   .cd-guide summary>span{grid-column:2}.cd-guide dl{grid-template-columns:minmax(0,1fr);gap:2px}.cd-guide dd+dt{margin-top:6px}
 }
@@ -260,19 +271,21 @@ def app_header(*, status: str, tone: str, events: int, total: int, detail: str, 
         unsafe_allow_html=True)
 
 
-def kpi_grid(cards: Iterable[Kpi], *, key: str, columns: int = 4, compact_overview: bool = False) -> None:
+def kpi_grid(cards: Iterable[Kpi], *, key: str, columns: int = 4, mobile_context: tuple[int, ...] = ()) -> None:
     items = []
     for index, card in enumerate(cards):
         card_id = escape(f"kpi-{key}-{index}", quote=True)
-        if compact_overview and index == 2:
+        if mobile_context and index == mobile_context[0]:
+            controls = " ".join(escape(f"kpi-{key}-{i}", quote=True) for i in mobile_context)
             items.append(f'<label class="cd-more-kpis"><input type="checkbox" '
-                         f'aria-controls="{card_id} kpi-{escape(key, quote=True)}-3">Mostrar indicadores de contexto</label>')
+                         f'aria-controls="{controls}">Mostrar indicadores de contexto</label>')
         delta = ""
         if card.delta:
             delta = f'<span class="cd-delta {card.tone}">{ICONS[card.trend]}{escape(card.delta)}</span>'
         helper = help_icon(card.label, card.help, f"{key}-{index}") if card.help else ""
         items.append(
-            f'<article class="cd-kpi" id="{card_id}" style="--accent:{card.accent}" data-kpi="{escape(card.label, quote=True)}">'
+            f'<article class="cd-kpi{" context" if index in mobile_context else ""}" id="{card_id}" '
+            f'style="--accent:{card.accent}" data-kpi="{escape(card.label, quote=True)}">'
             f'<div class="cd-kpi-head"><span class="cd-kpi-label"><span>{escape(card.label)}</span>{helper}</span>'
             f'<span class="cd-kind">{escape(card.kind)}</span></div>'
             f'<div class="cd-kpi-value">{escape(card.value)}</div>{delta}'
