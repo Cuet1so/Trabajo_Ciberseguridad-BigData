@@ -11,6 +11,7 @@ import streamlit as st
 from dashboard import render_dashboard
 from ui_theme import apply_theme, page_header
 from ui_runtime import UI_LOCK, serialized_ui_operation
+from bi_metrics import number
 from detection import DetectionConfig
 from pipeline import StreamingExperiment
 from playback import PlaybackClock
@@ -209,7 +210,14 @@ with simulation_tab:
                 return
             if "processing_error" in st.session_state:
                 st.error(f"La ejecución se ha detenido: {st.session_state.processing_error}")
-            st.caption(f"Estado: {'finalizado' if run.is_finished else 'error' if run.failed else 'en marcha' if clock.playing else 'pausado'}")
+            if run.is_finished:
+                status = "Finalizada · 6.000 eventos procesados; resultados exportados y sellados en la carpeta de la ejecución."
+            elif clock.playing:
+                status = (f"En marcha · siguiente lote cada {number(clock.interval, 1)} s. "
+                          "Navegar o filtrar no genera eventos.")
+            else:
+                status = f"En pausa en el evento {number(run.event_count)} · pulsa Reanudar o Siguiente lote para continuar."
+            st.caption(f"Estado: {status}")
         render_dashboard(run)
 
 

@@ -21,8 +21,8 @@ como intentos fallidos contenga la fila, para cada uno de los ocho registros.
 
 | Pasarela | Fallos exactos CSV | Morris (media de 8) | Diferencia firmada | Error absoluto | Error relativo |
 |---|---:|---:|---:|---:|---:|
-| Ámbar | 97,440 | 98,303.00 | +863.00 | 863.00 | 0.89 % |
-| Cobalto | 98,206 | 81,919.00 | -16,287.00 | 16,287.00 | 16.58 % |
+| Ámbar | 97.440 | 98.303,00 | +863,00 | 863,00 | 0,89 % |
+| Cobalto | 98.206 | 81.919,00 | -16.287,00 | 16.287,00 | 16,58 % |
 
 Fórmulas: **error absoluto = |Morris − exacto|**; **error relativo = 100 × error absoluto / exacto**.
 
@@ -34,16 +34,16 @@ Cada periodo contiene **1.500 resúmenes por pasarela**, equivalentes a 1.500 mi
 
 | Pasarela / periodo | Fallos medios/min | Cuentas medias/min | IP medias/min | Perfil repartido (%) |
 |---|---:|---:|---:|---:|
-| Ámbar — antes | 32.348 | 4.189 | 2.839 | 9.93 |
-| Ámbar — después | 32.612 | 4.159 | 2.882 | 9.67 |
-| Cobalto — antes | 32.857 | 4.149 | 2.879 | 9.73 |
-| Cobalto — después | 32.614 | 18.100 | 8.975 | 70.60 |
+| Ámbar — antes | 32,348 | 4,189 | 2,839 | 9,93 |
+| Ámbar — después | 32,612 | 4,159 | 2,882 | 9,67 |
+| Cobalto — antes | 32,857 | 4,149 | 2,879 | 9,73 |
+| Cobalto — después | 32,614 | 18,100 | 8,975 | 70,60 |
 
 ### Cambios observados (segunda mitad − primera mitad)
 
-- **Cobalto:** cuentas **+13.951 cuentas/min**, fallos **-0.243 fallos/min**, IP **+6.097 IP/min**.
-- **Ámbar (control):** cuentas **-0.029 cuentas/min**, fallos **+0.264 fallos/min**, IP **+0.043 IP/min**.
-- **Diferencia en diferencias (Cobalto − Ámbar):** +13.981 cuentas/min; -0.507 fallos/min.
+- **Cobalto:** cuentas **+13,951 cuentas/min**, fallos **-0,243 fallos/min**, IP **+6,097 IP/min**.
+- **Ámbar (control):** cuentas **-0,029 cuentas/min**, fallos **+0,264 fallos/min**, IP **+0,043 IP/min**.
+- **Diferencia en diferencias (Cobalto − Ámbar):** +13,981 cuentas/min; -0,507 fallos/min.
 
 ## 4. ¿Habría bastado observar únicamente los fallos?
 
@@ -57,18 +57,18 @@ Los números de grupo (0, 1 y 2) son etiquetas arbitrarias. Se interpretan por l
 
 | Grupo | Eventos | Fallos/min | Cuentas/min | IP/min | Interpretación |
 |---|---:|---:|---:|---:|---|
-| 0 | 1221 | 4.05 | 1.51 | 1.50 | Predominio pocos fallos (100.0 %) |
-| 1 | 3280 | 39.93 | 1.99 | 2.00 | Predominio fallos concentrados (100.0 %) |
-| 2 | 1499 | 39.85 | 25.03 | 12.00 | Predominio fallos repartidos (100.0 %) |
+| 0 | 1221 | 4,05 | 1,51 | 1,50 | Predominio pocos fallos (100,0 %) |
+| 1 | 3280 | 39,93 | 1,99 | 2,00 | Predominio fallos concentrados (100,0 %) |
+| 2 | 1499 | 39,85 | 25,03 | 12,00 | Predominio fallos repartidos (100,0 %) |
 
 **Porcentaje de pertenencia a cada grupo por mitad:**
 
 | Pasarela / mitad | Grupo 0 (%) | Grupo 1 (%) | Grupo 2 (%) |
 |---|---:|---:|---:|
-| Ámbar — antes | 20.93 | 69.13 | 9.93 |
-| Ámbar — después | 20.20 | 70.13 | 9.67 |
-| Cobalto — antes | 20.20 | 70.07 | 9.73 |
-| Cobalto — después | 20.07 | 9.33 | 70.60 |
+| Ámbar — antes | 20,93 | 69,13 | 9,93 |
+| Ámbar — después | 20,20 | 70,13 | 9,67 |
+| Cobalto — antes | 20,20 | 70,07 | 9,73 |
+| Cobalto — después | 20,07 | 9,33 | 70,60 |
 
 La composición de cada grupo por perfil real está guardada también en `resumen_defensa.json`, sección `pureza_por_cluster_porcentaje`. Esa comparación sirve para validar la interpretación, no para entrenar los grupos.
 
@@ -85,7 +85,7 @@ La composición de cada grupo por perfil real está guardada también en `resume
 
 ## 7. Interpretación calculada
 
-Cobalto: cuentas de 4.149 a 18.100/min (+13.951; +336.28 %). Ámbar: -0.029 cuentas/min. Diferencia en diferencias: +13.981 cuentas/min. Los fallos cambian -0.243/min en Cobalto y +0.264/min en Ámbar (diferencia en diferencias: -0.507). El diseño conserva la esperanza de fallos (32,8/min) al cambiar el alcance; el recuento de fallos por sí solo no identifica ese mecanismo. Las cuentas son distintas por minuto; no representan personas únicas del periodo.
+Cobalto: cuentas de 4,149 a 18,100/min (+13,951; +336,28 %). Ámbar: -0,029 cuentas/min. Diferencia en diferencias: +13,981 cuentas/min. Los fallos cambian -0,243/min en Cobalto y +0,264/min en Ámbar (diferencia en diferencias: -0,507). El diseño conserva la esperanza de fallos (32,8/min) al cambiar el alcance; el recuento de fallos por sí solo no identifica ese mecanismo. Las cuentas son distintas por minuto; no representan personas únicas del periodo.
 
 ## 8. Detección exploratoria causal
 

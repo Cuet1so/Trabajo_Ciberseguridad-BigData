@@ -2,12 +2,30 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
 import pandas as pd
 
 from config import CONFIG, CSV_COLUMNS, GATEWAYS, PROFILES
+
+
+def format_es(value: float, spec: str) -> str:
+    """Formato numérico español para textos e informes: miles con punto y decimales con coma.
+
+    Solo afecta a la presentación; los valores numéricos del JSON no se redondean.
+    """
+    return format(value, spec).replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def localize_decimals(text: str) -> str:
+    """Presenta en formato español los decimales de un texto almacenado (p. ej. «+13.951» → «+13,951»).
+
+    Los textos de resumen_defensa.json conservan su formato original: review.py los
+    compara literalmente al revisar ejecuciones. Esos textos no usan separador de miles.
+    """
+    return re.sub(r"(?<![\w.])([+-]?\d+)\.(\d+)(?![\w.])", r"\1,\2", text)
 if TYPE_CHECKING:
     from pipeline import StreamingExperiment
     from review import ReviewedRun
@@ -222,9 +240,9 @@ def report_markdown(data: dict[str, Any]) -> str:
     for g in GATEWAYS:
         m = data["morris"][g]
         lines.append(
-            f"| {g} | {m['exacto_csv']:,} | {m['estimacion_morris']:,.2f} | "
-            f"{m['diferencia_con_signo']:+,.2f} | {m['error_absoluto']:,.2f} | "
-            f"{m['error_relativo_porcentaje']:.2f} % |"
+            f"| {g} | {format_es(m['exacto_csv'], ',d')} | {format_es(m['estimacion_morris'], ',.2f')} | "
+            f"{format_es(m['diferencia_con_signo'], '+,.2f')} | {format_es(m['error_absoluto'], ',.2f')} | "
+            f"{format_es(m['error_relativo_porcentaje'], '.2f')} % |"
         )
     lines += [
         "",
@@ -246,22 +264,22 @@ def report_markdown(data: dict[str, Any]) -> str:
         for side in (before, after):
             v = data["mitades"][g][side]
             lines.append(
-                f"| {g} — {'antes' if side==before else 'después'} | {v['fallos_medios']:.3f} | "
-                f"{v['cuentas_medias']:.3f} | {v['ips_medias']:.3f} | "
-                f"{v['pct_perfil_repartido']:.2f} |"
+                f"| {g} — {'antes' if side==before else 'después'} | {format_es(v['fallos_medios'], '.3f')} | "
+                f"{format_es(v['cuentas_medias'], '.3f')} | {format_es(v['ips_medias'], '.3f')} | "
+                f"{format_es(v['pct_perfil_repartido'], '.2f')} |"
             )
     lines += [
         "",
         "### Cambios observados (segunda mitad − primera mitad)",
         "",
-        f"- **Cobalto:** cuentas **{change['Cobalto']['cuentas_medias']:+.3f} cuentas/min**, "
-        f"fallos **{change['Cobalto']['fallos_medios']:+.3f} fallos/min**, "
-        f"IP **{change['Cobalto']['ips_medias']:+.3f} IP/min**.",
-        f"- **Ámbar (control):** cuentas **{change['Ámbar']['cuentas_medias']:+.3f} cuentas/min**, "
-        f"fallos **{change['Ámbar']['fallos_medios']:+.3f} fallos/min**, "
-        f"IP **{change['Ámbar']['ips_medias']:+.3f} IP/min**.",
+        f"- **Cobalto:** cuentas **{format_es(change['Cobalto']['cuentas_medias'], '+.3f')} cuentas/min**, "
+        f"fallos **{format_es(change['Cobalto']['fallos_medios'], '+.3f')} fallos/min**, "
+        f"IP **{format_es(change['Cobalto']['ips_medias'], '+.3f')} IP/min**.",
+        f"- **Ámbar (control):** cuentas **{format_es(change['Ámbar']['cuentas_medias'], '+.3f')} cuentas/min**, "
+        f"fallos **{format_es(change['Ámbar']['fallos_medios'], '+.3f')} fallos/min**, "
+        f"IP **{format_es(change['Ámbar']['ips_medias'], '+.3f')} IP/min**.",
         f"- **Diferencia en diferencias (Cobalto − Ámbar):** "
-        f"{did['cuentas_medias']:+.3f} cuentas/min; {did['fallos_medios']:+.3f} fallos/min.",
+        f"{format_es(did['cuentas_medias'], '+.3f')} cuentas/min; {format_es(did['fallos_medios'], '+.3f')} fallos/min.",
         "",
         "## 4. ¿Habría bastado observar únicamente los fallos?",
         "",
@@ -291,8 +309,8 @@ def report_markdown(data: dict[str, Any]) -> str:
         ]
         for c in data["clusters"]:
             lines.append(
-                f"| {c['cluster']} | {c['eventos']} | {c['fallos_medios']:.2f} | "
-                f"{c['cuentas_medias']:.2f} | {c['ips_medias']:.2f} | {c['interpretacion']} |"
+                f"| {c['cluster']} | {c['eventos']} | {format_es(c['fallos_medios'], '.2f')} | "
+                f"{format_es(c['cuentas_medias'], '.2f')} | {format_es(c['ips_medias'], '.2f')} | {localize_decimals(c['interpretacion'])} |"
             )
         lines += ["", "**Porcentaje de pertenencia a cada grupo por mitad:**", ""]
         lines += [
@@ -304,8 +322,8 @@ def report_markdown(data: dict[str, Any]) -> str:
                 v = data["mitades"][g][side]
                 lines.append(
                     f"| {g} — {'antes' if side==before else 'después'} | "
-                    f"{v['grupo_0_porcentaje']:.2f} | {v['grupo_1_porcentaje']:.2f} | "
-                    f"{v['grupo_2_porcentaje']:.2f} |"
+                    f"{format_es(v['grupo_0_porcentaje'], '.2f')} | {format_es(v['grupo_1_porcentaje'], '.2f')} | "
+                    f"{format_es(v['grupo_2_porcentaje'], '.2f')} |"
                 )
         lines += [
             "", "La composición de cada grupo por perfil real está guardada también en "
@@ -335,7 +353,7 @@ def report_markdown(data: dict[str, Any]) -> str:
         "**Referencia de requisitos:** `Trabajo_5.pdf` aportado en el enunciado.",
         "",
     ]
-    lines += ["## 7. Interpretación calculada", "", data["interpretacion"], "",
+    lines += ["## 7. Interpretación calculada", "", localize_decimals(data["interpretacion"]), "",
               "## 8. Detección exploratoria causal", "", "```json",
               json.dumps(data["deteccion"], indent=2, ensure_ascii=False), "```", "",
               "Referencia fijada con observaciones iniciales; sin usar perfiles ni el ID del cambio. "

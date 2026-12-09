@@ -166,6 +166,11 @@ def main() -> None:
             page.get_by_role("button", name="Iniciar simulación", exact=True).click()
             expect(page.get_by_text("Último ID: 300", exact=False)).to_be_visible(timeout=60000)
             page.get_by_role("button", name="Pausar", exact=True).click()
+            expect(page.get_by_text("En pausa en el evento 300", exact=False)).to_be_visible()
+            # Resumen ejecutivo provisional: medias observadas, sin comparación definitiva.
+            expect(page.get_by_text("Resultados provisionales", exact=True)).to_be_visible()
+            expect(page.get_by_text("Media provisional · 150 resúmenes · referencia", exact=True)).to_be_visible()
+            expect(page.get_by_text("Comparación definitiva", exact=False)).to_have_count(0)
             # Pausa confirmada: un rerun de filtro no escribe otro lote.
             before = page.get_by_text("Último ID:", exact=False).inner_text()
             page.get_by_role("tab", name="Mapa UMAP y grupos").click()
@@ -188,6 +193,8 @@ def main() -> None:
             page.get_by_role("tab", name="Antes y después").click()
             expect(page.get_by_text("+13,981", exact=True).first).to_be_visible()
             page.get_by_text("Detección de cambios de comportamiento · análisis exploratorio", exact=True).click()
+            expect(page.get_by_text("Cambio programado · ID 3.001", exact=False).first).to_be_visible(timeout=30000)
+            expect(page.get_by_text("Primera alerta · ID", exact=False).first).to_be_visible()
             page.screenshot(path=str(args.screenshots/"simulacion_final.png"), full_page=True)
         evidence["responsive"] = []
         for width in (1920, 1440, 1024, 768, 390):

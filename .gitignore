@@ -38,3 +38,15 @@ test-results/
 .aws/
 *.pem
 *.key
+# Configuración local de asistentes y herramientas de IA (no forma parte de la entrega)
+.claude/
+.agents/
+.codex/
+.cursor/
+.impeccable/
+.playwright-mcp/
+.windsurf/
+.aider*
+CLAUDE.md
+AGENTS.md
+CODEX.md

@@ -24,6 +24,8 @@ from reportlab.platypus import (
 )
 from reportlab.graphics.shapes import Drawing, Line, Rect, String
 
+from report import format_es as _es, localize_decimals
+
 NAVY = HexColor("#11283D")
 BLUE = HexColor("#2868A5")
 AMBER = HexColor("#BD851A")
@@ -90,7 +92,7 @@ def _summary_chart(title: str, values: list[float], maximum: float, font: str, b
         x=left+idx*group_width
         bh=max(1.5,(v/maximum)*81)
         d.add(Rect(x,38,group_width*.50,bh,fillColor=col,strokeColor=None))
-        d.add(String(x+group_width*.25,42+bh,f"{v:.2f}",fontName=font,fontSize=7,fillColor=DARK,textAnchor="middle"))
+        d.add(String(x+group_width*.25,42+bh,f"{_es(v, '.2f')}",fontName=font,fontSize=7,fillColor=DARK,textAnchor="middle"))
         d.add(String(x+group_width*.25,25,("Á 1ª","Á 2ª","C 1ª","C 2ª")[idx],fontName=font,fontSize=7,fillColor=MUTED,textAnchor="middle"))
     return d
 
@@ -176,7 +178,7 @@ def build_defense_pdf(summary: dict[str, Any], destination: Path) -> Path:
     rows = [["Pasarela", "Exacto CSV", "Morris (8)", "Diferencia", "Error absoluto", "Error relativo"]]
     for gateway in ("Ámbar", "Cobalto"):
         x = summary["morris"][gateway]
-        rows.append([gateway, f"{x['exacto_csv']:,.0f}", f"{x['estimacion_morris']:,.0f}", f"{x['diferencia_con_signo']:+,.0f}", f"{x['error_absoluto']:,.0f}", f"{x['error_relativo_porcentaje']:.2f} %"])
+        rows.append([gateway, f"{_es(x['exacto_csv'], ',.0f')}", f"{_es(x['estimacion_morris'], ',.0f')}", f"{_es(x['diferencia_con_signo'], '+,.0f')}", f"{_es(x['error_absoluto'], ',.0f')}", f"{_es(x['error_relativo_porcentaje'], '.2f')} %"])
     story.append(_table(rows, widths=[width/6]*6,font=regular,font_bold=bold))
     story.append(Spacer(1, 6))
     story.append(P("Error absoluto = |estimación - exacto|. Error relativo = 100 × error absoluto / exacto.", "ReportSmallCustom"))
@@ -196,9 +198,9 @@ def build_defense_pdf(summary: dict[str, Any], destination: Path) -> Path:
         for part, alias in ((b,"antes"), (a,"después")):
             d = summary["mitades"][gateway][part]
             comparison.append([
-                f"{gateway} · {alias}", f"{d['fallos_medios']:.3f}",
-                f"{d['cuentas_medias']:.3f}", f"{d['ips_medias']:.3f}",
-                f"{d['pct_perfil_repartido']:.2f} %",
+                f"{gateway} · {alias}", f"{_es(d['fallos_medios'], '.3f')}",
+                f"{_es(d['cuentas_medias'], '.3f')}", f"{_es(d['ips_medias'], '.3f')}",
+                f"{_es(d['pct_perfil_repartido'], '.2f')} %",
             ])
     story.append(_table(comparison, widths=[4.5*cm,3.1*cm,3.1*cm,2.85*cm,width-13.55*cm],font=regular,font_bold=bold))
     story.append(Spacer(1, 14))
@@ -207,7 +209,7 @@ def build_defense_pdf(summary: dict[str, Any], destination: Path) -> Path:
     before = summary["mitades"]["Cobalto"][b]["cuentas_medias"]
     percent = 100*change_c/before
     kpis = [
-        [P(f"{change_c:+.3f}", "ReportMetricCustom"), P(f"{percent:+.1f} %", "ReportMetricCustom"), P(f"{changes['Cobalto']['fallos_medios']:+.3f}", "ReportMetricCustom")],
+        [P(f"{_es(change_c, '+.3f')}", "ReportMetricCustom"), P(f"{_es(percent, '+.1f')} %", "ReportMetricCustom"), P(f"{_es(changes['Cobalto']['fallos_medios'], '+.3f')}", "ReportMetricCustom")],
         [P("Cuentas/min extra en Cobalto", "ReportCardLabelCustom"), P("Cambio relativo de cuentas", "ReportCardLabelCustom"), P("Variación de fallos/min en Cobalto", "ReportCardLabelCustom")],
     ]
     c = Table(kpis, colWidths=[width/3]*3)
@@ -219,20 +221,20 @@ def build_defense_pdf(summary: dict[str, Any], destination: Path) -> Path:
         "<b>No de forma fiable.</b> Los perfiles «fallos concentrados» y «fallos repartidos» generan el mismo "
         "intervalo de 30 a 50 intentos fallidos, por lo que el cambio de mezcla conserva la esperanza "
         "del número de fallos. En la simulación, Cobalto pasa de "
-        f"<b>{summary['mitades']['Cobalto'][b]['fallos_medios']:.3f}</b> a "
-        f"<b>{summary['mitades']['Cobalto'][a]['fallos_medios']:.3f}</b> fallos/min; "
+        f"<b>{_es(summary['mitades']['Cobalto'][b]['fallos_medios'], '.3f')}</b> a "
+        f"<b>{_es(summary['mitades']['Cobalto'][a]['fallos_medios'], '.3f')}</b> fallos/min; "
         "en contraste, sus cuentas crecen de "
-        f"<b>{before:.3f}</b> a <b>{summary['mitades']['Cobalto'][a]['cuentas_medias']:.3f}</b> cuentas/min."))
+        f"<b>{_es(before, '.3f')}</b> a <b>{_es(summary['mitades']['Cobalto'][a]['cuentas_medias'], '.3f')}</b> cuentas/min."))
     story.append(P(
         "Ámbar mantiene la distribución original y sus cuentas pasan de "
-        f"{summary['mitades']['Ámbar'][b]['cuentas_medias']:.3f} a "
-        f"{summary['mitades']['Ámbar'][a]['cuentas_medias']:.3f} por minuto. "
+        f"{_es(summary['mitades']['Ámbar'][b]['cuentas_medias'], '.3f')} a "
+        f"{_es(summary['mitades']['Ámbar'][a]['cuentas_medias'], '.3f')} por minuto. "
         "La diferencia-en-diferencias del alcance de Cobalto frente a Ámbar es "
-        f"<b>{summary['diferencia_en_diferencias']['cuentas_medias']:+.3f} cuentas/min</b>."))
+        f"<b>{_es(summary['diferencia_en_diferencias']['cuentas_medias'], '+.3f')} cuentas/min</b>."))
     story.append(P(
         "El aumento también aparece en las IP de origen, que pasan en Cobalto de "
-        f"{summary['mitades']['Cobalto'][b]['ips_medias']:.3f} a "
-        f"{summary['mitades']['Cobalto'][a]['ips_medias']:.3f} por minuto."))
+        f"{_es(summary['mitades']['Cobalto'][b]['ips_medias'], '.3f')} a "
+        f"{_es(summary['mitades']['Cobalto'][a]['ips_medias'], '.3f')} por minuto."))
     charts = []
     for metric, title, scale in (("cuentas_medias", "Cuentas afectadas / minuto", 21.0), ("fallos_medios", "Fallos / minuto", 45.0)):
         vals = [summary["mitades"][gw][part][metric] for gw in ("Ámbar", "Cobalto") for part in (b,a)]
@@ -257,8 +259,8 @@ def build_defense_pdf(summary: dict[str, Any], destination: Path) -> Path:
         clusters = [["Grupo", "N", "Fallos/min", "Cuentas/min", "IP/min", "Descripción"]]
         for row in summary["clusters"]:
             clusters.append([
-                str(row["cluster"]), str(row["eventos"]), f"{row['fallos_medios']:.2f}",
-                f"{row['cuentas_medias']:.2f}", f"{row['ips_medias']:.2f}", row["interpretacion"],
+                str(row["cluster"]), str(row["eventos"]), f"{_es(row['fallos_medios'], '.2f')}",
+                f"{_es(row['cuentas_medias'], '.2f')}", f"{_es(row['ips_medias'], '.2f')}", localize_decimals(row["interpretacion"]),
             ])
         story.append(_table(clusters, widths=[1.45*cm,1.45*cm,2.5*cm,2.5*cm,2.2*cm,width-10.1*cm],font=regular,font_bold=bold))
         story.append(Spacer(1, 11))
@@ -266,7 +268,7 @@ def build_defense_pdf(summary: dict[str, Any], destination: Path) -> Path:
         for gateway in ("Ámbar", "Cobalto"):
             for part, alias in ((b,"antes"), (a,"después")):
                 values=summary["mitades"][gateway][part]
-                gr.append([f"{gateway} · {alias}",*[f"{values[f'grupo_{i}_porcentaje']:.2f} %" for i in range(3)]])
+                gr.append([f"{gateway} · {alias}",*[f"{_es(values[f'grupo_{i}_porcentaje'], '.2f')} %" for i in range(3)]])
         story.append(_table(gr, widths=[width*.4]+[width*.2]*3,font=regular,font_bold=bold))
         story.append(P("Los nombres de grupo son arbitrarios; se caracterizan con las medias y después se contrastan con los perfiles sorteados. El detalle está en resumen_defensa.json.", "ReportSmallCustom"))
     else:
@@ -284,7 +286,7 @@ def build_defense_pdf(summary: dict[str, Any], destination: Path) -> Path:
     story.append(P(
         "Las ocho copias de Morris reducen la variabilidad, pero una sola ejecución puede tener "
         "un error relevante: en Cobalto fue del "
-        f"<b>{summary['morris']['Cobalto']['error_relativo_porcentaje']:.2f} %</b>. "
+        f"<b>{_es(summary['morris']['Cobalto']['error_relativo_porcentaje'], '.2f')} %</b>. "
         "Debe utilizarse el total exacto del CSV para auditar la precisión. "
         "El cambio en el alcance es evidente en cuentas e IP por minuto, aunque la tasa de fallos "
         "permanezca próxima. Ningún clúster, por sí solo, demuestra un incidente real: "
@@ -327,12 +329,12 @@ def build_defense_pdf(summary: dict[str, Any], destination: Path) -> Path:
                        f"{model['eventos_entrenamiento']}; transformados: {model['eventos_transformados']}. "
                        "El instante, ID, pasarela y perfil quedan excluidos del vector."))
         centers = [["Grupo", "Centro UMAP 1", "Centro UMAP 2"]]
-        centers += [[i, f"{xy[0]:.6f}", f"{xy[1]:.6f}"] for i, xy in enumerate(model["centroides"])]
+        centers += [[i, f"{_es(xy[0], '.6f')}", f"{_es(xy[1], '.6f')}"] for i, xy in enumerate(model["centroides"])]
         story.append(_table(centers, widths=[width/3]*3, font=regular, font_bold=bold))
         story.append(P("Correspondencia observada: porcentaje del perfil dentro de cada grupo", "ReportHeadingCustom"))
         cross = [["Grupo", "Pocos", "Concentrados", "Repartidos"]]
         for group, values in summary["pureza_por_cluster_porcentaje"].items():
-            cross.append([group, *[f"{values.get(p, 0):.2f} %" for p in ("pocos_fallos", "fallos_concentrados", "fallos_repartidos")]])
+            cross.append([group, *[f"{_es(values.get(p, 0), '.2f')} %" for p in ("pocos_fallos", "fallos_concentrados", "fallos_repartidos")]])
         story.append(_table(cross, widths=[width/4]*4, font=regular, font_bold=bold))
         params = model["parametros"]
         story.append(P(f"Semillas: {escape(str(model['semillas']))}. UMAP: vecinos={params['umap']['n_neighbors']}, "
@@ -347,18 +349,18 @@ def build_defense_pdf(summary: dict[str, Any], destination: Path) -> Path:
         story.append(P(f"Ventana: {cfg['window']} resúmenes/pasarela; referencia: los primeros "
                        f"{cfg['baseline_events']} observados; evaluación cada {cfg['stride']} minutos con "
                        f"{cfg['persistence']} ventanas consecutivas. Se exige aumento de Cobalto de al menos "
-                       f"max({cfg['min_increase']} cuentas/min, {100*cfg['relative_increase']:.0f} % de su referencia), "
+                       f"max({_es(cfg['min_increase'], '.1f')} cuentas/min, {_es(100*cfg['relative_increase'], '.0f')} % de su referencia), "
                        f"y aumento respecto a Ámbar de {cfg['min_control_gap']} cuentas/min. "
                        "La primera ventana evaluable es posterior al periodo de referencia."))
         found = detection.get("primera_deteccion")
         if found:
             story.append(P(f"Primera detección: ID {found['id']}, instante {found['instante']}. "
-                           f"Cobalto: {found['cuentas_Cobalto']:.3f} cuentas/min; referencia "
-                           f"{found['referencia_cobalto']:.3f}; aumento {found['aumento_cobalto']:+.3f}; "
-                           f"diferencia frente al control {found['diferencia_control']:+.3f} cuentas/min."))
+                           f"Cobalto: {_es(found['cuentas_Cobalto'], '.3f')} cuentas/min; referencia "
+                           f"{_es(found['referencia_cobalto'], '.3f')}; aumento {_es(found['aumento_cobalto'], '+.3f')}; "
+                           f"diferencia frente al control {_es(found['diferencia_control'], '+.3f')} cuentas/min."))
         else:
             story.append(P("No se observó un cambio que cumpliese el criterio configurado."))
-    story.append(P(summary.get("interpretacion", "")))
+    story.append(P(localize_decimals(summary.get("interpretacion", ""))))
     story.append(P("El detector no usa datos futuros ni conoce el ID del cambio. Las ventanas se solapan: "
                    "la persistencia es una heurística, no una garantía de significación estadística. "
                    "La referencia podría contaminarse en datos reales; estos umbrales no están calibrados "

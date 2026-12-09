@@ -13,7 +13,7 @@ import streamlit as st
 
 import bi_charts as charts
 from bi_metrics import DashboardData, PERIOD_NAMES, PROFILE_NAMES, build_dashboard_data, filter_points, number
-from config import GATEWAYS, PROFILES
+from config import CONFIG, GATEWAYS, PROFILES
 from ui_runtime import remember_view
 from report import cluster_characterization, morris_metrics
 from ui_theme import CLUSTER_COLORS, GATEWAY_COLORS, chart_style, insight, plot
@@ -56,25 +56,35 @@ def render_overview(data: DashboardData) -> None:
         failures = data.change("Cobalto", "fallos_medios")
         metrics = [
             ("summary_cobalto", "Cuentas en Cobalto", number(accounts.after, 2), f"{number(accounts.percentage, 1, signed=True)} %",
-             f"Antes: {number(accounts.before, 2)} · cuentas/min", "Media de cuentas distintas afectadas por minuto en la segunda mitad; variación frente a la primera."),
+             f"Media 2.ª mitad · antes: {number(accounts.before, 2)} cuentas distintas/min", "Media de cuentas distintas afectadas por minuto en la segunda mitad; variación frente a la primera."),
             ("summary_fallos", "Fallos en Cobalto", number(failures.after, 2), f"{number(failures.percentage, 2, signed=True)} %",
-             f"Antes: {number(failures.before, 2)} · fallos/min", "Media de fallos por minuto. Cada periodo contiene 1.500 resúmenes de Cobalto."),
+             f"Media 2.ª mitad · antes: {number(failures.before, 2)} intentos fallidos/min", "Media de intentos fallidos por minuto. Cada periodo contiene 1.500 resúmenes de Cobalto."),
             ("summary_control", "Cambio frente a Ámbar", number(data.accounts_did, 3, signed=True), None,
-             "Cuentas/min · diferencia en diferencias", "Cambio de cuentas en Cobalto menos el cambio de cuentas en Ámbar, que conserva su distribución."),
+             "Comparación definitiva · diferencia en diferencias de cuentas/min", "Cambio de cuentas en Cobalto menos el cambio de cuentas en Ámbar, que conserva su distribución."),
             ("summary_events", "Eventos analizados", number(len(data.points)), None,
-             "3.000 por pasarela · 3 grupos", "Cada evento es un resumen por minuto y pasarela; hay dos resúmenes por minuto simulado."),
+             "Acumulado · 3.000 resúmenes por pasarela · 3 grupos", "Cada evento es un resumen por minuto y pasarela; hay dos resúmenes por minuto simulado."),
         ]
         title = "Comparación final: alcance sobre las cuentas y volumen de fallos"
         insight(title, f"Cobalto cambia {number(accounts.difference, 3, signed=True)} cuentas/min "
                 f"({number(accounts.percentage, 2, signed=True)} %), frente a {number(failures.difference, 3, signed=True)} fallos/min. "
                 "Comparar volumen y alcance permite interpretar el comportamiento.")
     else:
+        # Medias de lo ya recibido: provisionales y sin comparar mitades incompletas.
+        observed = data.raw.groupby("pasarela").agg(cuentas=("cuentas", "mean"), resumenes=("id", "size"))
         metrics = [
-            ("summary_ambar", "Resúmenes de Ámbar", number(data.raw.pasarela.eq("Ámbar").sum()), None, "Pasarela de referencia", "Una fila por minuto; ID impares."),
-            ("summary_cobalto", "Resúmenes de Cobalto", number(data.raw.pasarela.eq("Cobalto").sum()), None, "Pasarela bajo observación", "Una fila por minuto; ID pares."),
-            ("summary_fallos", "Fallos exactos totales", number(data.raw.fallos.sum()), None, "Intentos · suma de ambos CSV", "Total de intentos fallidos, no número de resúmenes."),
-            ("summary_events", "Puntos proyectados", number(data.points.cluster.notna().sum()), None, "UMAP 2D · ajuste inicial conservado", "300 eventos iniciales y transformación posterior sin reentrenar."),
+            ("summary_ambar", "Cuentas en Ámbar", number(observed.loc["Ámbar", "cuentas"], 2), None,
+             f"Media provisional · {number(observed.loc['Ámbar', 'resumenes'])} resúmenes · referencia",
+             "Cuentas distintas afectadas por minuto, promediadas sobre los resúmenes ya recibidos de Ámbar."),
+            ("summary_cobalto", "Cuentas en Cobalto", number(observed.loc["Cobalto", "cuentas"], 2), None,
+             f"Media provisional · {number(observed.loc['Cobalto', 'resumenes'])} resúmenes · bajo observación",
+             "Cuentas distintas afectadas por minuto, promediadas sobre los resúmenes ya recibidos de Cobalto."),
+            ("summary_fallos", "Intentos fallidos", number(data.raw.fallos.sum()), None, "Acumulado exacto · suma de ambos CSV",
+             "Total de intentos fallidos recibidos, no número de resúmenes."),
+            ("summary_events", "Puntos proyectados", number(data.points.cluster.notna().sum()), None, "Acumulado · UMAP 2D con el ajuste inicial",
+             "300 eventos iniciales y transformación posterior sin reentrenar."),
         ]
+        insight("Resultados provisionales", "La comparación antes/después aparece al completar los 6.000 eventos "
+                "(1.500 resúmenes por pasarela y mitad). Mientras tanto, las medias usan solo lo ya recibido.")
     for column, (key, label, value, delta, caption, help_text) in zip(st.columns(4), metrics, strict=True):
         with column, st.container(border=True, key=key):
             st.metric(label, value, delta=delta, delta_color="off", help=help_text)
@@ -210,7 +220,7 @@ def render_map(exp: Run, data: DashboardData) -> None:
     st.caption("El perfil simulado sirve solo para auditoría posterior. Un grupo describe patrones de acceso; por sí solo no demuestra un ataque real.")
 
 
-def render_detection(exp: Run) -> None:
+def render_detection(exp: Run, data: DashboardData) -> None:
     panel = st.expander("Detección de cambios de comportamiento · análisis exploratorio", key="detection_open", on_change="rerun")
     if panel.open:
         with panel:
@@ -218,7 +228,9 @@ def render_detection(exp: Run) -> None:
             found = detector.first_detection
             st.caption(f"Media móvil de {cfg.window} resúmenes por pasarela · referencia: primeros {cfg.baseline_events} observados · evaluación cada {cfg.stride} minutos")
             if found:
-                st.warning(f"Cambio observado · Primera detección en ID {found['id']} · {found['instante']}")
+                when = pd.Timestamp(found["instante"]).strftime("%d/%m/%Y %H:%M")
+                st.warning(f"Cambio observado · Primera alerta en el ID {number(found['id'])} · {when}. "
+                           "Indica un cambio de comportamiento que conviene investigar, no un incidente confirmado.")
                 a, b, c = st.columns(3)
                 a.metric("Cobalto en la detección", number(found["cuentas_Cobalto"], 2), help="Cuentas distintas/min en la ventana de detección.")
                 b.metric("Aumento sobre referencia", number(found["aumento_cobalto"], 2, signed=True))
@@ -228,6 +240,10 @@ def render_detection(exp: Run) -> None:
             else:
                 st.info("Sin cambio persistente detectado con este criterio. Esto no demuestra un comportamiento normal.")
             history = pd.DataFrame(detector.history)
+            # Solo referencia visual del diseño del simulador: el detector no recibe este dato.
+            change_id = CONFIG.change_event + 1
+            known = data.raw.loc[data.raw.id.eq(change_id), "instante"]
+            known_at = str(known.iloc[0]) if not known.empty else None
             if not history.empty:
                 for column, metric, unit in zip(st.columns(2), ("cuentas", "fallos"), ("Cuentas distintas/min", "Fallos/min"), strict=True):
                     with column:
@@ -239,23 +255,53 @@ def render_detection(exp: Run) -> None:
                                 part = history[history.minuto >= cfg.baseline_events]
                                 fig.add_trace(go.Scatter(x=part.instante, y=[detector.baseline[gateway]]*len(part),
                                                          name=f"Referencia {gateway}", line={"color": GATEWAY_COLORS[gateway], "dash": "dot"}))
+                        marks = []
+                        if known_at:
+                            marks.append((known_at, f"Cambio programado · ID {number(change_id)}", "#52647B", "dot", 1.0))
                         if found:
-                            fig.add_shape(type="line", x0=found["instante"], x1=found["instante"], y0=0, y1=1, yref="paper", line={"color": "#C45074", "dash": "dash"})
+                            marks.append((found["instante"], f"Primera alerta · ID {number(found['id'])}", "#B93F65", "dash", .86))
+                        for x, label, color, dash, height in marks:
+                            fig.add_shape(type="line", x0=x, x1=x, y0=0, y1=1, yref="paper", line={"color": color, "dash": dash, "width": 2})
+                            fig.add_annotation(x=x, y=height, yref="paper", text=label, showarrow=False, xanchor="left", xshift=4,
+                                               font={"color": color, "size": 12}, bgcolor="rgba(255,255,255,.9)")
                         chart_style(fig, height=320)
                         fig.update_layout(yaxis_title=unit, hovermode="x unified")
                         fig.update_xaxes(type="date", tickformat="%d/%m\n%H:%M", nticks=4)
                         plot(fig, f"change_{metric}")
+            if known_at:
+                st.caption(f"Línea gris punteada: cambio programado en el simulador a partir del ID {number(change_id)}, "
+                           "dibujado solo como referencia. Línea rosa discontinua: primera alerta del detector, que no conoce ese ID.")
             st.caption(f"Criterio: aumento Cobalto ≥ max({number(cfg.min_increase, 1)} cuentas/min, "
                        f"{number(100*cfg.relative_increase)} % de su referencia), y aumento diferencial frente a Ámbar "
                        f"≥ {number(cfg.min_control_gap, 1)} cuentas/min durante {cfg.persistence} ventanas consecutivas. "
                        "No utiliza datos futuros ni conoce el evento del cambio. Las ventanas se solapan; esta heurística no prueba un incidente.")
 
 
+def render_spread_check(data: DashboardData) -> None:
+    """Contrasta el grupo que más fallos repartidos contiene con el perfil sorteado.
+
+    El grupo se identifica después de agrupar, a partir de la composición observada;
+    el perfil nunca entra en el vector de UMAP/K-means.
+    """
+    composition = data.correspondence.get("fallos_repartidos")
+    if composition is None or composition.empty:
+        return
+    group = int(composition.idxmax())
+    table = data.periods[["pasarela", "mitad"]].copy()
+    table["Grupo detectado (%)"] = data.periods[f"porcentaje_grupo_{group}"]
+    table["Perfil fallos repartidos (%)"] = data.periods["porcentaje_fallos_repartidos"]
+    table["Diferencia (p. p.)"] = table["Grupo detectado (%)"] - table["Perfil fallos repartidos (%)"]
+    st.markdown(f"**Contraste: Grupo {group} frente al perfil «Fallos repartidos»**")
+    st.caption(f"El Grupo {group} es el de mayor proporción de resúmenes con perfil «Fallos repartidos» "
+               f"({number(float(composition.max()), 1)} % del grupo). Diferencia en puntos porcentuales.")
+    _table(table)
+
+
 def render_comparison(exp: Run, data: DashboardData) -> None:
     st.subheader("¿Cambió el volumen o cambió el alcance?")
     if not data.comparison_ready:
         st.info("La comparación final estará disponible al completar 6.000 eventos: requiere exactamente 1.500 resúmenes por pasarela y mitad.")
-        render_detection(exp)
+        render_detection(exp, data)
         return
     st.caption("Primera mitad: ID 1–3.000 · segunda mitad: ID 3.001–6.000 · 1.500 resúmenes en cada barra")
     for column, metric, title, caption, unit in zip(st.columns(2), ("cuentas_medias", "fallos_medios"),
@@ -266,6 +312,18 @@ def render_comparison(exp: Run, data: DashboardData) -> None:
             st.subheader(title)
             st.caption(caption)
             plot(charts.before_after(data.periods, metric, unit), f"before_after_{metric}")
+    with st.container(border=True, key="panel_evidence"):
+        st.subheader("De los patrones a la evidencia")
+        st.caption("Frecuencia de cada grupo K-means · porcentajes calculados sobre 1.500 resúmenes por barra")
+        plot(charts.group_distribution(data.periods), "before_after_distribution")
+        x, y = st.columns(2)
+        for column, columns, title in ((x, [f"porcentaje_grupo_{i}" for i in range(3)], "Grupos detectados (%)"),
+                                      (y, [f"porcentaje_{p}" for p in PROFILES], "Perfiles simulados (%)")):
+            with column:
+                st.markdown(f"**{title}**")
+                names = {f"porcentaje_grupo_{i}": f"Grupo {i}" for i in range(3)} | {f"porcentaje_{p}": PROFILE_NAMES[p] for p in PROFILES}
+                _table(data.periods[["pasarela", "mitad", *columns]].rename(columns=names))
+        render_spread_check(data)
     c, a = data.change("Cobalto", "cuentas_medias"), data.change("Ámbar", "cuentas_medias")
     f, af = data.change("Cobalto", "fallos_medios"), data.change("Ámbar", "fallos_medios")
     left, right = st.columns([1, 1.7])
@@ -280,18 +338,8 @@ def render_comparison(exp: Run, data: DashboardData) -> None:
         st.write(f"Los fallos cambian {number(f.difference, 3, signed=True)}/min en Cobalto y "
                  f"{number(af.difference, 3, signed=True)}/min en Ámbar. El diseño mantiene la esperanza de fallos "
                  "en 32,8/min; observar solo ese volumen no identifica el cambio de alcance.")
-        st.caption("Cuentas distintas por minuto ≠ cuentas únicas de toda la simulación. Los resultados describen datos sintéticos.")
-    with st.container(border=True, key="panel_evidence"):
-        st.subheader("De los patrones a la evidencia")
-        st.caption("Frecuencia de cada grupo · porcentajes calculados sobre 1.500 resúmenes")
-        plot(charts.group_distribution(data.periods), "before_after_distribution")
-        x, y = st.columns(2)
-        for column, columns, title in ((x, [f"porcentaje_grupo_{i}" for i in range(3)], "Grupos detectados (%)"),
-                                      (y, [f"porcentaje_{p}" for p in PROFILES], "Perfiles simulados (%)")):
-            with column:
-                st.markdown(f"**{title}**")
-                names = {f"porcentaje_grupo_{i}": f"Grupo {i}" for i in range(3)} | {f"porcentaje_{p}": PROFILE_NAMES[p] for p in PROFILES}
-                _table(data.periods[["pasarela", "mitad", *columns]].rename(columns=names))
+        st.caption("Cuentas distintas por minuto ≠ cuentas únicas de toda la simulación: una misma cuenta puede repetirse en varios minutos. "
+                   "Los resultados describen datos sintéticos; confirmar un incidente exigiría investigar los eventos originales.")
     panel = st.expander("Detalle numérico · medias, variaciones e IP de origen", key="details_open", on_change="rerun")
     if panel.open:
         with panel:
@@ -300,7 +348,7 @@ def render_comparison(exp: Run, data: DashboardData) -> None:
             changes["metrica"] = changes.metrica.map(LABELS)
             _table(changes.rename(columns={"metrica": "Medida por minuto", "antes": "Antes", "despues": "Después", "diferencia": "Cambio absoluto", "variacion_porcentaje": "Variación (%)"}), decimals=3)
             plot(charts.before_after(data.periods, "ips_medias", "IP distintas/min"), "before_after_ips_medias")
-    render_detection(exp)
+    render_detection(exp, data)
 
 
 @st.cache_data(show_spinner=False, max_entries=30)
@@ -309,18 +357,72 @@ def _download_bytes(path: str, modified_ns: int, size: int) -> bytes:
     return Path(path).read_bytes()
 
 
+def defense_guide_rows(exp: Run, data: DashboardData) -> list[dict[str, str]]:
+    """Cinco criterios del enunciado con cifras de esta ejecución; no asigna nota."""
+    ml_ready = exp.ml_real and len(data.points) >= 300
+    finished = exp.is_finished
+    pending = "Disponible al completar 6.000 eventos"
+    per_gateway = data.raw.groupby("pasarela")
+    rows_by_gateway = per_gateway.size()
+    morris = []
+    for gateway in GATEWAYS:
+        exact = int(per_gateway.fallos.sum().get(gateway, 0))
+        m = morris_metrics(exact, exp.morris.estimate(gateway))
+        morris.append(f"{gateway}: {number(m['estimacion_morris'])} frente a {number(exact)} exactos "
+                      f"({number(m['diferencia_con_signo'], signed=True)}; {number(m['error_relativo_porcentaje'], 2)} %)")
+    if ml_ready:
+        fitted = int(data.points.id.le(300).sum())
+        umap_figure = f"{number(fitted)} de ajuste + {number(len(data.points) - fitted)} transformados sin reentrenar"
+        majority = data.correspondence.idxmax(axis=1)
+        kmeans_figure = " · ".join(f"G{int(g)}: {PROFILE_NAMES[majority[g]]} {number(float(data.correspondence.loc[g].max()), 1)} %"
+                                   for g in data.correspondence.index)
+    else:
+        umap_figure = kmeans_figure = "Modelo real pendiente de validación"
+    if data.comparison_ready:
+        c, a = data.change("Cobalto", "cuentas_medias"), data.change("Ámbar", "cuentas_medias")
+        defense_figure = (f"Cobalto {number(c.before, 2)} → {number(c.after, 2)} cuentas/min; "
+                          f"Ámbar {number(a.difference, 3, signed=True)}; DiD {number(data.accounts_did, 3, signed=True)}")
+    else:
+        defense_figure = "Comparación final pendiente (requiere 1.500 resúmenes por pasarela y mitad)"
+    return [
+        {"Criterio (máx. 2 puntos)": "Generación y almacenamiento",
+         "Requisito": "6.000 eventos consecutivos; 3.000 filas por CSV; escritura incremental",
+         "Evidencia en la ejecución": f"{number(len(data.raw))} filas recibidas en dos CSV",
+         "Cifra calculada": " · ".join(f"{g}: {number(int(rows_by_gateway.get(g, 0)))} filas" for g in GATEWAYS),
+         "Vista de comprobación": "Barra de progreso", "Descarga asociada": "CSV Ámbar · CSV Cobalto" if finished else pending},
+        {"Criterio (máx. 2 puntos)": "Morris y contraste exacto",
+         "Requisito": "8 registros por pasarela; RNG separado; media de 2^c − 1 frente a la suma del CSV",
+         "Evidencia en la ejecución": "Estimación acumulada, diferencia con signo y error relativo",
+         "Cifra calculada": " · ".join(morris),
+         "Vista de comprobación": "Fallos y Morris", "Descarga asociada": "Resumen JSON · Informe PDF" if finished else pending},
+        {"Criterio (máx. 2 puntos)": "UMAP: proyección de nuevos eventos",
+         "Requisito": "Escalador y UMAP 2D ajustados con los ID 1–300; transformación posterior",
+         "Evidencia en la ejecución": "Cuatro medidas por resumen; ID, pasarela y perfil fuera del vector",
+         "Cifra calculada": umap_figure,
+         "Vista de comprobación": "Mapa UMAP y grupos", "Descarga asociada": "Proyecciones CSV" if finished else pending},
+        {"Criterio (máx. 2 puntos)": "K-means e interpretación",
+         "Requisito": "3 centroides fijos; medias de fallos, cuentas e IP/min; contraste con perfiles",
+         "Evidencia en la ejecución": "Perfil mayoritario de cada grupo (auditoría posterior)",
+         "Cifra calculada": kmeans_figure,
+         "Vista de comprobación": "Mapa UMAP y grupos", "Descarga asociada": "Proyecciones CSV · Resumen JSON" if finished else pending},
+        {"Criterio (máx. 2 puntos)": "Dashboard y defensa con cifras",
+         "Requisito": "Tres vistas; 4 bloques de 1.500 resúmenes; respuesta cuantificada",
+         "Evidencia en la ejecución": "Cuentas y fallos por minuto antes/después; frente a Ámbar",
+         "Cifra calculada": defense_figure,
+         "Vista de comprobación": "Antes y después", "Descarga asociada": "Informe PDF" if finished else pending},
+    ]
+
+
 def render_evidence(exp: Run, data: DashboardData) -> None:
     with st.expander("Guía de defensa · los cinco criterios del enunciado"):
-        st.caption("Evidencias de esta ejecución; cada criterio tiene una puntuación máxima de 2 puntos. Esta guía no asigna una calificación.")
-        ml_ready = exp.ml_real and len(data.points) >= 300
-        rows = [
-            {"Criterio (máx. 2 puntos)": "Generación y almacenamiento", "Evidencia disponible": f"{number(len(data.raw))} filas; Ámbar {number(data.raw.pasarela.eq('Ámbar').sum())}, Cobalto {number(data.raw.pasarela.eq('Cobalto').sum())}", "Dónde mostrarlo": "CSV descargables y progreso"},
-            {"Criterio (máx. 2 puntos)": "Morris y contraste exacto", "Evidencia disponible": "8 registros por pasarela; errores frente a la suma CSV", "Dónde mostrarlo": "Fallos y Morris"},
-            {"Criterio (máx. 2 puntos)": "UMAP: proyección de nuevos eventos", "Evidencia disponible": f"300 de ajuste + {number(max(0, len(data.points)-300))} transformados" if ml_ready else "Modelo real pendiente de validación", "Dónde mostrarlo": "Mapa, tooltip y metadatos"},
-            {"Criterio (máx. 2 puntos)": "K-means e interpretación", "Evidencia disponible": "3 centroides fijos; medias y contraste con perfiles" if ml_ready else "Modelo real pendiente de validación", "Dónde mostrarlo": "Mapa UMAP y grupos"},
-            {"Criterio (máx. 2 puntos)": "Dashboard y defensa con cifras", "Evidencia disponible": "4 periodos de 1.500; comparación final e informe" if data.comparison_ready else "Comparación final pendiente", "Dónde mostrarlo": "Antes y después · PDF"},
-        ]
-        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+        st.caption("Cifras calculadas en esta ejecución. Cada criterio vale como máximo 2 puntos; esta guía no asigna una calificación.")
+        # Tabla HTML con ajuste de línea: las cinco columnas quedan visibles sin desplazarse.
+        rows = defense_guide_rows(exp, data)
+        head = "".join(f"<th scope='col'>{escape(column)}</th>" for column in rows[0])
+        body = "".join("<tr>" + "".join(f"<th scope='row'>{escape(v)}</th>" if i == 0 else f"<td>{escape(v)}</td>"
+                                        for i, v in enumerate(row.values())) + "</tr>" for row in rows)
+        st.markdown(f'<div class="guide-wrap"><table class="guide"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>',
+                    unsafe_allow_html=True)
     if exp.is_finished:
         with st.container(border=True):
             st.subheader("Evidencia descargable")

@@ -1,0 +1,9 @@
+ 5.29:1  Cabecera guía #52647B sobre #EBF0F7
+15.23:1  Texto guía #16263D sobre blanco
+ 6.06:1  Etiqueta cambio programado #52647B sobre blanco
+ 5.30:1  Etiqueta primera alerta #B93F65 sobre blanco
+15.23:1  Etiqueta centroide #16263D sobre blanco 92 %
+ 5.31:1  Acento KPI Cobalto #2864DD sobre blanco (no textual, 3:1)
+ 5.34:1  Acento KPI Ámbar #946008 sobre blanco (no textual, 3:1)
+ 4.62:1  Acento KPI eventos #128378 sobre blanco (no textual, 3:1)
+ 2.82:1  Acento KPI fallos #8D9BB0 sobre blanco (decorativo)

@@ -1,0 +1,86 @@
+{
+  "filas_csv": {
+    "Ámbar": 3000,
+    "Cobalto": 3000
+  },
+  "ids_1_6000_consecutivos": true,
+  "ambar_impar_cobalto_par": true,
+  "pares_mismo_instante": true,
+  "inicio_0800": "2026-11-10T08:00",
+  "columnas": [
+    "id",
+    "instante",
+    "pasarela",
+    "accesos_correctos",
+    "fallos",
+    "cuentas",
+    "ips_origen",
+    "perfil"
+  ],
+  "puntos_actualizacion": 58,
+  "puntos_300_a_6000": true,
+  "registros_morris": {
+    "Ámbar": 8,
+    "Cobalto": 8
+  },
+  "morris_exacto_igual_csv": {
+    "Ámbar": true,
+    "Cobalto": true
+  },
+  "umap_ids_entrenamiento_1_300": true,
+  "umap_transformados": 5700,
+  "lotes_transformados": 57,
+  "lotes_de_100": true,
+  "centroides": 3,
+  "coordenadas_finitas": 6000,
+  "grupos_distintos": [
+    0,
+    1,
+    2
+  ],
+  "bloques_1500": {
+    "Ámbar/Antes (1–3000)": 1500,
+    "Ámbar/Después (3001–6000)": 1500,
+    "Cobalto/Antes (1–3000)": 1500,
+    "Cobalto/Después (3001–6000)": 1500
+  },
+  "suma_porcentajes_grupos": {
+    "Ámbar/Antes (1–3000)": 100.0,
+    "Ámbar/Después (3001–6000)": 100.0,
+    "Cobalto/Antes (1–3000)": 100.0,
+    "Cobalto/Después (3001–6000)": 100.0
+  },
+  "pdf_contiene": {
+    "97.440": true,
+    "98.303": true,
+    "98.206": true,
+    "81.919": true,
+    "+13,951": true,
+    "+13,981": true,
+    "16,58 %": true,
+    "0,89 %": true
+  },
+  "igual_a_referencia_sha256": {
+    "datos/ambar.csv": true,
+    "datos/cobalto.csv": true,
+    "resultados/eventos_proyectados.csv": true,
+    "resultados/evolucion_morris.csv": true
+  },
+  "cifras": {
+    "Ámbar": {
+      "exacto_csv": 97440,
+      "estimacion_morris": 98303.0,
+      "error_relativo_porcentaje": 0.8856732348111659
+    },
+    "Cobalto": {
+      "exacto_csv": 98206,
+      "estimacion_morris": 81919.0,
+      "error_relativo_porcentaje": 16.584526403682055
+    },
+    "cambio_cuentas_Ámbar": -0.029333333333332767,
+    "cambio_cuentas_Cobalto": 13.951333333333334,
+    "did_cuentas": 13.980666666666668,
+    "did_fallos": -0.5066666666666748,
+    "primera_alerta_id": 3160
+  }
+}

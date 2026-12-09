@@ -27,6 +27,8 @@ h1,h2,h3{letter-spacing:-.025em}
 [data-testid="stCaptionContainer"]{opacity:1}
 [data-testid="stMetric"]{padding:0}
 [data-testid="stMetricLabel"] p{font-size:.9rem;font-weight:600;color:var(--muted)}
+/* Etiquetas completas en anchos medios: dos líneas antes que «…». */
+[data-testid="stMetricLabel"],[data-testid="stMetricLabel"] *{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
 [data-testid="stMetricValue"]{font-size:1.9rem;font-weight:650;letter-spacing:-.045em;color:var(--ink)}
 [data-testid="stMetricDelta"]{font-size:.9rem}
 [data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"],[data-testid="stMain"] [class*="st-key-panel_"],[data-testid="stMain"] [class*="st-key-summary_"]{background:white;border-radius:10px;box-shadow:0 1px 2px #17325a0d,0 2px 8px #17325a0a}
@@ -65,6 +67,12 @@ h1,h2,h3{letter-spacing:-.025em}
 .group-name{font-size:.88rem;font-weight:700;color:var(--group);margin-bottom:5px}
 .group-value{font-size:1.35rem;font-weight:650;color:#16263d}
 .group-body{font-size:.87rem;color:#52647b;line-height:1.55}
+.guide-wrap{overflow-x:auto}
+.guide{width:100%;border-collapse:collapse;font-size:.86rem;line-height:1.45;color:#16263d}
+.guide th,.guide td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid #e0e6ef;white-space:normal}
+.guide thead th{background:#ebf0f7;color:#52647b;font-weight:600}
+.guide tbody th{font-weight:650;min-width:150px}
+@media(max-width:760px){.guide{min-width:720px}}
 .legend-pill{display:inline-block;font-size:.85rem;font-weight:600;padding:4px 9px;border-radius:4px;margin-right:6px}
 @media(max-width:760px){.block-container{padding:2.6rem 1rem 2rem}.page-header{align-items:flex-start}.page-header h1{font-size:1.4rem}.context-badge{display:none}[role="tab"]{padding:0 8px;flex:none}[role="tab"] p{font-size:.82rem}[data-testid="stMetricValue"]{font-size:1.65rem}[data-testid="stMain"] [class*="st-key-summary_"]{min-height:0}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}

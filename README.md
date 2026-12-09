@@ -1,26 +1,18 @@
 # CYBER DATA — Ciberseguridad en tiempo real
 
-Laboratorio local de **Computación Masiva para Big Data**: 6.000 resúmenes de autenticación, dos pasarelas, Morris, UMAP y K-means reales. Permite comprobar cómo un volumen de fallos parecido puede afectar a muchas más cuentas. Requisitos: **Python 3.12**, conexión para instalar dependencias y un navegador. No requiere registro ni servicios externos durante el experimento.
+Laboratorio local de **Computación Masiva para Big Data**: 6.000 resúmenes de autenticación, dos pasarelas, Morris, UMAP y K-means reales. Permite comprobar cómo un volumen de fallos parecido puede afectar a muchas más cuentas. No requiere registro ni servicios externos durante el experimento.
 
-## Arranque en VSCode
+## Inicio rápido
 
-Abre la carpeta que contiene `app.py` y crea un terminal en VSCode.
+**Requisitos previos:** Python 3.12, conexión a Internet solo para instalar dependencias y un navegador. Abre en VSCode la carpeta que contiene `app.py` y crea un terminal.
 
-**Windows · PowerShell**
+| Paso | Windows · PowerShell | macOS / Linux |
+|---|---|---|
+| 1. Preparar `.venv` | `.\PREPARAR_WINDOWS.cmd` | `bash ./PREPARAR_ENTORNO.sh` |
+| 2. Arrancar | `.\.venv\Scripts\python.exe -m streamlit run app.py` | `.venv/bin/python -m streamlit run app.py` |
+| 3. Probar (opcional) | `.\.venv\Scripts\python.exe -m pytest -q` | `.venv/bin/python -m pytest -q` |
 
-```powershell
-.\PREPARAR_WINDOWS.cmd
-.\.venv\Scripts\python.exe -m streamlit run app.py
-```
-
-**macOS / Linux**
-
-```bash
-bash ./PREPARAR_ENTORNO.sh
-.venv/bin/python -m streamlit run app.py
-```
-
-Abre **http://localhost:8501**. Para detener el servidor, pulsa **Ctrl+C** en el terminal. En VSCode selecciona el intérprete de `.venv` mediante `Python: Select Interpreter`. Con el entorno activado, el comando principal es `python -m streamlit run app.py`; activarlo es opcional si utilizas las rutas anteriores.
+Abre **http://localhost:8501**. Para detener el servidor, pulsa **Ctrl+C** en el terminal. En Windows, `INICIAR_WINDOWS.cmd` prepara y arranca en un solo paso. En VSCode puedes seleccionar el intérprete de `.venv` con `Python: Select Interpreter`; con el entorno activado basta `python -m streamlit run app.py`.
 
 Los preparadores reutilizan `.venv` solo si utiliza Python 3.12, instalan **requirements-lock.txt**, verifican importaciones y ejecutan `pip check`. Windows ofrece instalar Python con winget **tras tu confirmación** si no está disponible. `INICIAR_WINDOWS.cmd` llama al mismo preparador y abre Streamlit. No se borra un entorno incompatible: renómbralo antes de preparar otro. Las rutas con espacios están entrecomilladas.
 
@@ -29,8 +21,8 @@ Los preparadores reutilizan `.venv` solo si utiliza Python 3.12, instalan **requ
 1. **Inicio → Revisar resultados**: valida y abre directamente la ejecución de referencia incluida, sin generar eventos ni entrenar ML.
 2. **Fallos y Morris**: compara suma CSV, ocho registros, estimación y errores. Abre el desplegable para inspeccionar cada contador.
 3. **Mapa UMAP y grupos**: filtra pasarela, periodo, grupos y origen de la proyección. Muestra los 300 puntos de ajuste frente a los 5.700 transformados, centroides, medias y correspondencia con perfiles.
-4. **Antes y después**: compara cuentas/minuto y fallos/minuto, frecuencias de grupos y perfiles y diferencia en diferencias con Ámbar.
-5. **Guía de defensa** y **Evidencia descargable**: presenta los cinco criterios y descarga ambos CSV, PDF, resumen JSON y proyecciones.
+4. **Antes y después**: compara cuentas/minuto y fallos/minuto, frecuencias de grupos frente a perfiles (con el contraste del grupo de fallos repartidos), diferencia en diferencias con Ámbar y conclusión. El detector exploratorio distingue el cambio programado del simulador (ID 3.001, solo referencia visual) de su primera alerta.
+5. **Guía de defensa** y **Evidencia descargable**: para cada uno de los cinco criterios muestra requisito, evidencia, cifra calculada, vista y descarga asociada (sin asignar nota). Descarga ambos CSV, PDF, resumen JSON y proyecciones.
 
 **Nueva simulación** abre el espacio de trabajo; pulsa **Iniciar simulación** para generar desde el evento 1. Pausa, reanuda, cambia la espera, avanza un lote o reinicia con confirmación. Volver a Inicio pausa y conserva el progreso durante la sesión. Navegar y filtrar no genera eventos. Solo se construye la vista activa; sus filtros sobreviven a la navegación. La primera proyección aparece en 300 y después en 400, 500, …, 6000 (58 actualizaciones).
 
@@ -59,10 +51,10 @@ python -m pip install -r requirements-browser.txt
 # Terminal 1
 python -m streamlit run app.py
 # Terminal 2
-python tools/verify_browser.py --simulate --screenshots docs/auditoria_final/capturas
+python tools/verify_browser.py --simulate --screenshots docs/auditoria_powerbi/capturas --evidence docs/auditoria_powerbi/navegador.json
 ```
 
-Incluyen simulación real, filtros, descargas, controles, navegación con teclado y anchos 390/768/1024/1440/1920. Para medir servidor y filtros: `python tools/performance_audit.py medicion`. El [informe de auditoría final](docs/auditoria_final/INFORME.md) contiene resultados, metodología, capturas y limitaciones. La [matriz detallada del enunciado](docs/CUMPLIMIENTO.md) identifica funciones y pruebas por requisito.
+Incluyen simulación real, filtros, descargas, controles, navegación con teclado y anchos 390/768/1024/1440/1920. Para medir servidor y filtros: `python tools/performance_audit.py medicion`. El [informe de la auditoría Power BI](docs/auditoria_powerbi/INFORME.md) recoge la última revisión, y el [informe de auditoría final](docs/auditoria_final/INFORME.md), la metodología de rendimiento, capturas y limitaciones anteriores. La [matriz detallada del enunciado](docs/CUMPLIMIENTO.md) identifica funciones y pruebas por requisito.
 
 ## Experimento obligatorio
 

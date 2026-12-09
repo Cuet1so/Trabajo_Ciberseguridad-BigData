@@ -112,3 +112,30 @@ def test_centroid_labels_are_annotations_on_fixed_centroids(real_run):
     assert set(labels) == {"<b>C0</b>", "<b>C2</b>"}
     np.testing.assert_allclose(labels["<b>C0</b>"], exp.centroids[0])
     np.testing.assert_allclose(labels["<b>C2</b>"], exp.centroids[2])
+
+
+def test_defense_guide_figures_come_from_this_run(real_run):
+    from dashboard import defense_guide_rows
+    from report import morris_metrics
+
+    exp, _ = real_run
+    data = build_dashboard_data(exp.from_csv(), exp.snapshot())
+    rows = defense_guide_rows(exp, data)
+    assert len(rows) == 5
+    assert all("nota" not in " ".join(row.values()).lower() for row in rows)
+    assert rows[0]["Cifra calculada"] == "Ámbar: 3.000 filas · Cobalto: 3.000 filas"
+    for gateway in ("Ámbar", "Cobalto"):
+        exact = int(data.raw.loc[data.raw.pasarela == gateway, "fallos"].sum())
+        m = morris_metrics(exact, exp.morris.estimate(gateway))
+        assert f"{number(m['estimacion_morris'])} frente a {number(exact)} exactos" in rows[1]["Cifra calculada"]
+    assert rows[2]["Cifra calculada"].startswith("300 de ajuste + 5.700 transformados")
+    assert f"DiD {number(data.accounts_did, 3, signed=True)}" in rows[4]["Cifra calculada"]
+
+
+def test_spread_group_contrast_uses_observed_composition(real_run):
+    exp, _ = real_run
+    data = build_dashboard_data(exp.from_csv(), exp.snapshot())
+    group = int(data.correspondence["fallos_repartidos"].idxmax())
+    # El grupo identificado a posteriori reproduce la frecuencia del perfil en los 4 bloques.
+    np.testing.assert_allclose(data.periods[f"porcentaje_grupo_{group}"],
+                               data.periods["porcentaje_fallos_repartidos"], atol=1.0)

@@ -31,6 +31,8 @@ if [[ -z "$VENV_PY" ]]; then
     PY_CMD=()
     if command -v python3.12 >/dev/null 2>&1 && python3.12 -c 'import sys; assert sys.version_info[:2] == (3, 12)' 2>/dev/null; then
         PY_CMD=(python3.12)
+    elif command -v python3 >/dev/null 2>&1 && python3 -c 'import sys; assert sys.version_info[:2] == (3, 12)' 2>/dev/null; then
+        PY_CMD=(python3)
     elif command -v python >/dev/null 2>&1 && python -c 'import sys; assert sys.version_info[:2] == (3, 12)' 2>/dev/null; then
         PY_CMD=(python)
     elif command -v py >/dev/null 2>&1 && py -3.12 -c 'import sys; assert sys.version_info[:2] == (3, 12)' 2>/dev/null; then
@@ -56,6 +58,11 @@ fi
 "$VENV_PY" -c 'import sys; sys.exit(0 if sys.version_info[:2] == (3, 12) else 1)' \
     || error "El entorno .venv no utiliza Python 3.12. Renombra ese entorno y vuelve a ejecutar este script."
 "$VENV_PY" --version
+
+if ! "$VENV_PY" -m pip --version >/dev/null 2>&1; then
+    printf 'pip no esta disponible en .venv; intentando repararlo con ensurepip...\n'
+    "$VENV_PY" -m ensurepip --upgrade || error "No se pudo preparar pip dentro de .venv."
+fi
 
 printf '\n[2/3] Instalando dependencias de requirements-lock.txt...\n'
 "$VENV_PY" -m pip install -r requirements-lock.txt \

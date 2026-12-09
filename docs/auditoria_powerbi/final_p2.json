@@ -1,0 +1,31 @@
+{
+  "imports_s": 2.880949249956757,
+  "python": "3.12.2",
+  "platform": "macOS-26.6.1-arm64-arm-64bit",
+  "runs": [
+    {
+      "fase": "primera_en_proceso",
+      "primeros_300_s": 7.818569000111893,
+      "ajuste_inicial_s": 7.744371375069022,
+      "lote_media_s": 0.12757851245094157,
+      "lote_p95_s": 0.08645201670005917,
+      "total_s": 15.09057049988769,
+      "render_inicial_s": 0.7220048329327255,
+      "filtro_media_s": 0.1661422499921173,
+      "filtro_p95_s": 0.17845104946754872,
+      "max_rss_bytes": 422641664
+    },
+    {
+      "fase": "caliente_mismo_proceso",
+      "primeros_300_s": 0.5675843749195337,
+      "ajuste_inicial_s": 0.49865133315324783,
+      "lote_media_s": 0.08746680348964506,
+      "lote_p95_s": 0.08555049942806363,
+      "total_s": 5.553215708816424,
+      "render_inicial_s": 0.22419420816004276,
+      "filtro_media_s": 0.17524879989214243,
+      "filtro_p95_s": 0.2132699078414589,
+      "max_rss_bytes": 422641664
+    }
+  ]
+}

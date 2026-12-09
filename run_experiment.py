@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from pipeline import StreamingExperiment
+from report import format_es, localize_decimals
 
 
 def main() -> None:
@@ -20,9 +21,9 @@ def main() -> None:
                 print(f"Procesados: {exp.event_count}/6000", flush=True)
         summary = json.loads((exp.paths.results / "resumen_defensa.json").read_text(encoding="utf-8"))
         for gateway, values in summary["morris"].items():
-            print(f"{gateway}: exacto={values['exacto_csv']}, Morris={values['estimacion_morris']:.2f}, "
-                  f"error={values['error_relativo_porcentaje']:.2f}%")
-        print(summary["interpretacion"])
+            print(f"{gateway}: exacto={values['exacto_csv']}, Morris={format_es(values['estimacion_morris'], '.2f')}, "
+                  f"error={format_es(values['error_relativo_porcentaje'], '.2f')} %")
+        print(localize_decimals(summary["interpretacion"]))
         print(f"Informe: {exp.paths.results / 'Informe_Defensa_Tecnica.pdf'}")
         if not args.sin_ml:
             print(f"Revisión: python -m streamlit run app.py -- --review {args.output_dir}")

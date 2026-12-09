@@ -7,7 +7,7 @@ import pytest
 from pypdf import PdfReader
 
 from config import FEATURE_COLUMNS, GATEWAYS, PROFILES
-from report import calculate_defense, comparison_table, cluster_characterization
+from report import calculate_defense, comparison_table, cluster_characterization, format_es
 from verificar import validate
 
 
@@ -52,13 +52,15 @@ def test_real_statistics_csv_dashboard_pdf_agree(real_run):
     text = "\n".join(page.extract_text() for page in PdfReader(exp.paths.results / "Informe_Defensa_Tecnica.pdf").pages)
     for gateway in GATEWAYS:
         values = summary["morris"][gateway]
-        assert f"{values['exacto_csv']:,.0f}" in text
-        assert f"{values['estimacion_morris']:,.0f}" in text
-        assert f"{values['error_relativo_porcentaje']:.2f} %" in text
+        # Formato español del informe: miles con punto y decimales con coma.
+        assert format_es(values["exacto_csv"], ",.0f") in text
+        assert format_es(values["estimacion_morris"], ",.0f") in text
+        assert f"{format_es(values['error_relativo_porcentaje'], '.2f')} %" in text
         assert str(values["registros_finales"]) in text
-    assert "13.951" in text and "336.3 %" in text
-    assert "32.857" in text and "32.614" in text
-    assert "13.981" in text
+    assert "+13,951" in text and "+336,3 %" in text
+    assert "32,857" in text and "32,614" in text
+    assert "+13,981" in text
+    assert "13.951" not in text and "16.58 %" not in text
     assert "5700" in text and "6000" in text
     assert "Correspondencia observada" in text
     assert validate(exp.output_dir, require_ml=True)["ml_real"]
