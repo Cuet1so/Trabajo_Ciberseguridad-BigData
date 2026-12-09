@@ -187,7 +187,8 @@ with simulation_tab:
             if run is None:
                 st.info("Carga una ejecución terminada. La ejecución de referencia está en la carpeta «.».")
                 return
-            st.caption(f"Modo revisión · Integridad verificada · {run.output_dir}")
+            source = "Ejecución de referencia incluida" if Path(run.output_dir).resolve() == Path(".").resolve() else str(run.output_dir)
+            st.caption(f"Modo revisión · Integridad verificada · {source}")
         else:
             if "start_error" in st.session_state:
                 st.error(st.session_state.start_error)

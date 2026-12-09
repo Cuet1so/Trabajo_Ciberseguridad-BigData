@@ -24,3 +24,7 @@ gatherUsageStats = false
 [runner]
 # Termina el lote nativo en curso antes de atender un rerun de controles.
 fastReruns = false
+
+[client]
+# Oculta «Deploy» y las opciones de desarrollo; la aplicación es local y de solo análisis.
+toolbarMode = "minimal"

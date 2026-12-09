@@ -12,12 +12,14 @@ BLUE = "#2864DD"
 GATEWAY_COLORS = {"Ámbar": "#946008", "Cobalto": BLUE}
 # Los grupos tienen una paleta distinta a la de las pasarelas; sus ID son arbitrarios.
 CLUSTER_COLORS = {"0": "#128378", "1": "#6753C5", "2": "#B93F65"}
+FONT = '"Source Sans 3", "Source Sans Pro", "Segoe UI", system-ui, sans-serif'
 PLOT_CONFIG = {"displaylogo": False, "scrollZoom": False, "toImageButtonOptions": {"scale": 2}}
 
 CSS = """
 <style>
 :root{--ink:#16263d;--muted:#52647b;--line:#e0e6ef;--accent:#2864dd}
-.block-container{max-width:1560px;padding:4rem 2rem 2.5rem}
+.block-container{max-width:1560px;padding:2.4rem 2rem 2.5rem}
+[data-testid="stHeader"]{background:transparent;height:2.2rem}
 [data-testid="stAppViewContainer"] [data-testid="stVerticalBlock"]{gap:.9rem}
 h1,h2,h3{letter-spacing:-.025em}
 [data-testid="stMain"] h3{font-size:1.12rem;padding:0;line-height:1.45}
@@ -27,13 +29,13 @@ h1,h2,h3{letter-spacing:-.025em}
 [data-testid="stMetricLabel"] p{font-size:.9rem;font-weight:600;color:var(--muted)}
 [data-testid="stMetricValue"]{font-size:1.9rem;font-weight:650;letter-spacing:-.045em;color:var(--ink)}
 [data-testid="stMetricDelta"]{font-size:.9rem}
-[data-testid="stMain"] [class*="st-key-panel_"],[data-testid="stMain"] [class*="st-key-summary_"]{background:white;border-radius:10px}
-[data-testid="stMain"] [class*="st-key-summary_"]{min-height:160px;gap:.45rem}
-[data-testid="stMain"] .st-key-summary_cobalto{border-top:3px solid #2864dd}
-[data-testid="stMain"] .st-key-summary_ambar{border-top:3px solid #946008}
-[data-testid="stMain"] .st-key-summary_fallos{border-top:3px solid #8d9bb0}
-[data-testid="stMain"] .st-key-summary_control{border-top:3px solid #946008}
-[data-testid="stMain"] .st-key-summary_events{border-top:3px solid #128378}
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"],[data-testid="stMain"] [class*="st-key-panel_"],[data-testid="stMain"] [class*="st-key-summary_"]{background:white;border-radius:10px;box-shadow:0 1px 2px #17325a0d,0 2px 8px #17325a0a}
+[data-testid="stMain"] [class*="st-key-summary_"]{min-height:160px;gap:.45rem;box-shadow:inset 4px 0 0 var(--kpi,#8d9bb0),0 1px 2px #17325a0d,0 2px 8px #17325a0a}
+[data-testid="stMain"] .st-key-summary_cobalto{--kpi:#2864dd}
+[data-testid="stMain"] .st-key-summary_ambar{--kpi:#946008}
+[data-testid="stMain"] .st-key-summary_fallos{--kpi:#8d9bb0}
+[data-testid="stMain"] .st-key-summary_control{--kpi:#946008}
+[data-testid="stMain"] .st-key-summary_events{--kpi:#128378}
 [role="tablist"]{gap:6px;background:#e9eef6;padding:5px;border-radius:10px;border:1px solid #e0e6ef}
 [role="tab"]{height:42px;border-radius:7px;padding:0 18px;font-weight:600;background:transparent;flex:1;justify-content:center}
 [role="tab"][aria-selected="true"]{background:#fff;color:#2057c8;box-shadow:0 1px 3px #17325a13}
@@ -55,7 +57,7 @@ h1,h2,h3{letter-spacing:-.025em}
 .page-header h1{font-size:1.7rem;line-height:1.2;padding:0;margin:0;color:#16263d}
 .page-subtitle{color:#52647b;font-size:.96rem;margin:.35rem 0 .25rem}
 .context-badge{white-space:nowrap;border:1px solid #d8e3ef;border-radius:6px;background:white;color:#52647b;font-size:.82rem;padding:7px 11px}
-.insight{display:flex;gap:16px;align-items:center;border-left:4px solid #2864dd;background:#eaf1ff;padding:11px 16px;border-radius:0 9px 9px 0}
+.insight{display:flex;gap:16px;align-items:center;margin-bottom:.4rem;border-left:4px solid #2864dd;background:#eaf1ff;padding:11px 16px;border-radius:0 9px 9px 0}
 .insight-title{font-size:1rem;font-weight:650;color:#163c78;margin:0 0 4px}
 .insight-body{font-size:.92rem;color:#345477;line-height:1.5}
 .panel-note{font-size:.85rem;line-height:1.5;color:#52647b;margin-top:2px}
@@ -64,7 +66,7 @@ h1,h2,h3{letter-spacing:-.025em}
 .group-value{font-size:1.35rem;font-weight:650;color:#16263d}
 .group-body{font-size:.87rem;color:#52647b;line-height:1.55}
 .legend-pill{display:inline-block;font-size:.85rem;font-weight:600;padding:4px 9px;border-radius:4px;margin-right:6px}
-@media(max-width:760px){.block-container{padding:4rem 1rem 2rem}.page-header{align-items:flex-start}.page-header h1{font-size:1.4rem}.context-badge{display:none}[role="tab"]{padding:0 8px;flex:none}[role="tab"] p{font-size:.82rem}[data-testid="stMetricValue"]{font-size:1.65rem}[data-testid="stMain"] [class*="st-key-summary_"]{min-height:0}}
+@media(max-width:760px){.block-container{padding:2.6rem 1rem 2rem}.page-header{align-items:flex-start}.page-header h1{font-size:1.4rem}.context-badge{display:none}[role="tab"]{padding:0 8px;flex:none}[role="tab"] p{font-size:.82rem}[data-testid="stMetricValue"]{font-size:1.65rem}[data-testid="stMain"] [class*="st-key-summary_"]{min-height:0}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 """
@@ -88,14 +90,17 @@ def insight(title: str, body: str) -> None:
 
 def chart_style(fig: go.Figure, *, height: int = 330, legend: bool = True) -> go.Figure:
     fig.update_layout(template="plotly_white", height=height, paper_bgcolor="rgba(0,0,0,0)",
-                      plot_bgcolor="rgba(0,0,0,0)", font={"family": "Arial, sans-serif", "size": 14, "color": MUTED},
+                      plot_bgcolor="rgba(0,0,0,0)", font={"family": FONT, "size": 14, "color": MUTED},
                       separators=",.", margin={"l": 12, "r": 18, "t": 25, "b": 14},
                       legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "x": 0, "title": None,
                               "font": {"size": 12}, "traceorder": "normal"}, showlegend=legend,
-                      hoverlabel={"bgcolor": "#16263D", "font": {"color": "white", "size": 14}},
+                      hoverlabel={"bgcolor": "#16263D", "bordercolor": "#16263D", "font": {"family": FONT, "color": "white", "size": 14}},
                       modebar={"orientation": "h"}, uirevision="preserve-view")
-    fig.update_xaxes(showgrid=False, zeroline=False, automargin=True, title_font={"size": 13}, tickfont={"size": 12})
-    fig.update_yaxes(gridcolor="#e9eef5", zeroline=False, automargin=True, title_font={"size": 13}, tickfont={"size": 12})
+    fig.update_xaxes(showgrid=False, zeroline=False, automargin=True, title_font={"size": 13}, tickfont={"size": 12},
+                     ticklabelstandoff=6)
+    # La separación evita que la etiqueta inferior del eje Y choque con la primera fecha.
+    fig.update_yaxes(gridcolor="#e9eef5", zeroline=False, automargin=True, title_font={"size": 13}, tickfont={"size": 12},
+                     ticklabelstandoff=6)
     return fig
 
 

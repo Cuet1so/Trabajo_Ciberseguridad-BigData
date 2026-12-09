@@ -57,6 +57,8 @@ def main() -> None:
         plot.scroll_into_view_if_needed()
         centers = plot.evaluate("plot => plot._fullData.filter(t => t.name.startsWith('Centroide')).map(t => ({name:t.name, text:t.text, type:t.type}))")
         assert [c["text"] for c in centers] == [["C0"], ["C1"], ["C2"]]
+        labels = plot.evaluate("p => p._fullLayout.annotations.map(a => a.text)")
+        assert labels == ["<b>C0</b>", "<b>C1</b>", "<b>C2</b>"]
         evidence["centroides"] = centers
         symbols = plot.evaluate("p => p._fullData.filter(t => t.customdata && t.customdata.length).map(t => t.marker.symbol)")
         assert len(set(symbols)) == 3

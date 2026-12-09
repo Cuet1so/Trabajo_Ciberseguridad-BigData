@@ -102,3 +102,13 @@ def test_spanish_number_format_is_unambiguous():
     assert number(-.2426666, 3, signed=True) == "-0,243"
     assert number(-.00001, 2) == "0,00"
     assert number(float("nan")) == "—"
+
+
+def test_centroid_labels_are_annotations_on_fixed_centroids(real_run):
+    exp, _ = real_run
+    points = exp.snapshot()
+    figure = charts.umap_map(points, points, exp.centroids, [0, 2])
+    labels = {a.text: (a.x, a.y) for a in figure.layout.annotations}
+    assert set(labels) == {"<b>C0</b>", "<b>C2</b>"}
+    np.testing.assert_allclose(labels["<b>C0</b>"], exp.centroids[0])
+    np.testing.assert_allclose(labels["<b>C2</b>"], exp.centroids[2])

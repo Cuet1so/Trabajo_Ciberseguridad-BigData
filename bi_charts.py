@@ -14,9 +14,9 @@ from ui_theme import CLUSTER_COLORS, GATEWAY_COLORS, INK, chart_style
 def morris_evolution(history: pd.DataFrame) -> go.Figure:
     fig = go.Figure()
     for gateway in GATEWAYS:
-        for prefix, title, dash in (("real", "CSV exacto", "solid"), ("morris", "Morris", "dot")):
+        for prefix, title, dash in (("real", "exacto", "solid"), ("morris", "Morris", "dot")):
             fig.add_trace(go.Scatter(x=history.instante, y=history[f"{prefix}_{gateway}"], mode="lines",
-                                    name=f"{gateway} · {title}", line={"color": GATEWAY_COLORS[gateway], "dash": dash, "width": 2.5},
+                                    name=f"{gateway} {title}", line={"color": GATEWAY_COLORS[gateway], "dash": dash, "width": 2.5},
                                     hovertemplate="%{x|%d/%m %H:%M}<br>%{y:,.0f} intentos fallidos<extra>%{fullData.name}</extra>"))
     chart_style(fig, height=350)
     fig.update_layout(yaxis_title="Intentos fallidos acumulados", hovermode="x unified")
@@ -59,12 +59,17 @@ def umap_map(points: pd.DataFrame, all_points: pd.DataFrame, centers: np.ndarray
     if centers is not None:
         for group in groups:
             xy = centers[group]
-            fig.add_trace(go.Scattergl(x=[xy[0]], y=[xy[1]], name=f"Centroide {group}", mode="markers+text",
-                                      text=[f"C{group}"], textposition="top right", textfont={"color": INK, "size": 13},
+            # Marcador en la capa WebGL; la etiqueta se dibuja como anotación con fondo
+            # para que siga legible sobre la nube de puntos.
+            fig.add_trace(go.Scattergl(x=[xy[0]], y=[xy[1]], name=f"Centroide {group}", mode="markers",
+                                      text=[f"C{group}"],
                                       marker={"symbol": "x", "size": 14, "color": INK, "line": {"color": "white", "width": 2}},
                                       showlegend=False, hovertemplate=f"<b>Centroide {group}</b><br>Fijo desde el evento 300<br>UMAP 1: %{{x:.3f}}<br>UMAP 2: %{{y:.3f}}<extra></extra>"))
+            fig.add_annotation(x=xy[0], y=xy[1], text=f"<b>C{group}</b>", showarrow=True, arrowhead=0, arrowwidth=1,
+                               arrowcolor=INK, ax=22, ay=-22, font={"color": INK, "size": 13},
+                               bgcolor="rgba(255,255,255,.92)", bordercolor=INK, borderwidth=1, borderpad=3)
     chart_style(fig, height=440)
-    fig.update_layout(xaxis_title="UMAP 1", yaxis_title="UMAP 2", legend={"title": None})
+    fig.update_layout(xaxis_title="UMAP 1", yaxis_title="UMAP 2", legend={"title": None, "itemsizing": "constant"})
     # El plano mantiene los mismos límites al cambiar los filtros; no se recalcula UMAP.
     for feature, axis in (("umap_x", "xaxis"), ("umap_y", "yaxis")):
         low, high = float(all_points[feature].min()), float(all_points[feature].max())
@@ -84,7 +89,7 @@ def profile_heatmap(cross: pd.DataFrame) -> go.Figure:
                               xgap=5, ygap=5, hovertemplate="%{y}<br>%{x}: %{z:.2f} % del grupo<extra></extra>"))
     chart_style(fig, height=250, legend=False)
     fig.update_yaxes(autorange="reversed", showgrid=False)
-    fig.update_xaxes(tickfont={"size": 11})
+    fig.update_xaxes(tickfont={"size": 12})
     return fig
 
 
@@ -95,10 +100,10 @@ def group_distribution(stats: pd.DataFrame) -> go.Figure:
         values = stats[f"porcentaje_grupo_{cluster}"]
         fig.add_trace(go.Bar(x=values, y=labels, name=f"Grupo {cluster}", orientation="h",
                             marker_color=CLUSTER_COLORS[str(cluster)], texttemplate="%{x:.1f} %", textposition="inside",
-                            insidetextfont={"color": "white", "size": 12}, customdata=stats.minutos.to_numpy(),
+                            insidetextfont={"color": "white", "size": 12}, insidetextanchor="middle", customdata=stats.minutos.to_numpy(),
                             hovertemplate="%{y}<br>%{x:.2f} % · %{customdata} resúmenes<extra>%{fullData.name}</extra>"))
     chart_style(fig, height=280)
-    fig.update_layout(barmode="stack", bargap=.36, uniformtext={"minsize": 11, "mode": "hide"})
+    fig.update_layout(barmode="stack", bargap=.36, uniformtext={"minsize": 10, "mode": "hide"})
     fig.update_xaxes(range=[0, 100], ticksuffix=" %", showgrid=True, gridcolor="#e9eef5", title=None)
     fig.update_yaxes(autorange="reversed", showgrid=False, title=None)
     return fig
