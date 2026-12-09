@@ -1,25 +1,29 @@
 [theme]
-base = "light"
-primaryColor = "#2563EB"
-backgroundColor = "#F3F5F9"
-secondaryBackgroundColor = "#EEF2F7"
-textColor = "#0F172A"
-# Inter (interfaz) y JetBrains Mono (cifras) desde Google Fonts; sin conexión se usan
+base = "dark"
+primaryColor = "#3B82F6"
+backgroundColor = "#070B14"
+secondaryBackgroundColor = "#131C31"
+textColor = "#F8FAFC"
+linkColor = "#7DD3FC"
+# Plus Jakarta Sans (interfaz) y JetBrains Mono (cifras) desde Google Fonts; sin conexión se usan
 # las fuentes del sistema indicadas como alternativa.
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, system-ui, sans-serif"
+font = "'Plus Jakarta Sans':https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap, Inter, system-ui, sans-serif"
+headingFont = "'Plus Jakarta Sans':https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap, Inter, system-ui, sans-serif"
 codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap, ui-monospace, monospace"
 baseRadius = "12px"
-buttonRadius = "8px"
-borderColor = "#E2E8F0"
-dataframeHeaderBackgroundColor = "#F1F5F9"
+buttonRadius = "10px"
+# Borde equivalente a rgba(148,163,184,.14) sobre las superficies oscuras.
+borderColor = "#1C2435"
+dataframeBorderColor = "#1C2435"
+dataframeHeaderBackgroundColor = "#131C31"
 showWidgetBorder = true
 
 [theme.sidebar]
-primaryColor = "#2563EB"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F3F5F9"
-textColor = "#0F172A"
-borderColor = "#E2E8F0"
+primaryColor = "#3B82F6"
+backgroundColor = "#0A101D"
+secondaryBackgroundColor = "#131C31"
+textColor = "#F8FAFC"
+borderColor = "#1C2435"
 
 [browser]
 gatherUsageStats = false

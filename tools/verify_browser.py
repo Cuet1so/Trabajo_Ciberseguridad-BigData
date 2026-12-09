@@ -10,6 +10,7 @@ import json
 import re
 from pathlib import Path
 
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import Browser, Locator, Page, expect, sync_playwright
 
 
@@ -64,7 +65,7 @@ def check_help(page: Page, button: Locator, *, keyboard: bool, touch: bool) -> d
         return {width: Math.round(b.width), gap: Math.hypot(dx,dy), fits: b.left >= 0 && b.top >= 0 &&
                 b.right <= innerWidth && b.bottom <= innerHeight && e.scrollWidth <= e.clientWidth+1, painted};
     }""")
-    assert box["fits"] and box["painted"] and box["gap"] < 20, box
+    assert box["fits"] and box["painted"] and box["gap"] <= 16, box  # ayuda a ≤ 16 px del botón
     tip.hover()
     expect(tip).to_be_visible()
     page.keyboard.press("Escape")
@@ -82,6 +83,19 @@ def chart_geometry(chart: Locator) -> dict:
     }""")
     assert geometry["marcas"] >= 2 and not geometry["solapadas"], geometry
     return geometry
+
+
+def choose_source(page: Page, option: str) -> None:
+    """Elige el origen cuando Streamlit ha terminado el rerun anterior; reintenta si el menú se desmonta."""
+    for attempt in range(3):
+        page.get_by_role("button", name="Stop", exact=True).wait_for(state="hidden", timeout=30000)
+        page.get_by_role("combobox", name="Origen de la proyección", exact=True).click()
+        try:
+            page.get_by_role("option", name=option, exact=True).click(timeout=5000)
+            return
+        except PlaywrightTimeoutError:
+            page.keyboard.press("Escape")
+    raise AssertionError(f"No se pudo elegir el origen {option!r}")
 
 
 def wait_for_map(page: Page, count: int, x_range: list[float] | None = None) -> None:
@@ -288,8 +302,7 @@ def main() -> None:
         zoomed_range = plot.evaluate("p => Array.from(p._fullLayout.xaxis.range)")
         assert zoomed_range != original_range
         # La selección sobrevive a otras vistas y al regreso desde Inicio.
-        page.get_by_role("combobox", name="Origen de la proyección", exact=True).click()
-        page.get_by_role("option", name="Ajuste inicial (1–300)", exact=True).click()
+        choose_source(page, "Ajuste inicial (1–300)")
         expect(page.get_by_text("300 puntos seleccionados de 6.000", exact=False)).to_be_visible()
         wait_for_map(page, 300)
         # Comprueba también el límite de Streamlit: uirevision no sobrevive a
@@ -305,22 +318,19 @@ def main() -> None:
         page.get_by_text("Fijar límites de los ejes", exact=True).click()
         expect(page.get_by_role("checkbox", name="Fijar límites de los ejes")).to_be_checked()
         wait_for_map(page, 300, zoomed_range)
-        page.get_by_role("combobox", name="Origen de la proyección", exact=True).click()
-        page.get_by_role("option", name="Transformados (301–6000)", exact=True).click()
+        choose_source(page, "Transformados (301–6000)")
         expect(page.get_by_text("5.700 puntos seleccionados de 6.000", exact=False)).to_be_visible()
         wait_for_map(page, 5700, zoomed_range)
         evidence["encuadre_persistente"] = "Límites introducidos conservados tras cambiar el filtro; comprobados contra el rango real Plotly"
         page.get_by_text("Fijar límites de los ejes", exact=True).click()
         wait_for_map(page, 5700, original_range)
-        page.get_by_role("combobox", name="Origen de la proyección", exact=True).click()
-        page.get_by_role("option", name="Ajuste inicial (1–300)", exact=True).click()
+        choose_source(page, "Ajuste inicial (1–300)")
         wait_for_map(page, 300)
         page.get_by_role("tab", name="Fallos y Morris", exact=True).click()
         expect(page.get_by_role("combobox", name="Pasarela", exact=True)).to_have_count(0)
         page.get_by_role("tab", name="Mapa UMAP y grupos", exact=True).click()
         expect(page.get_by_text("300 puntos seleccionados de 6.000", exact=False)).to_be_visible()
-        page.get_by_role("combobox", name="Origen de la proyección", exact=True).click()
-        page.get_by_role("option", name="Transformados (301–6000)", exact=True).click()
+        choose_source(page, "Transformados (301–6000)")
         expect(page.get_by_text("5.700 puntos seleccionados de 6.000", exact=False)).to_be_visible()
         page.get_by_role("button", name="Restablecer", exact=True).click()
         # Zoom permanece tras filtrar; uirevision es estable para esta ejecución.
@@ -364,7 +374,14 @@ def main() -> None:
             expect(page.get_by_role("slider")).to_have_value("0")
             page.get_by_role("button", name="Reanudar", exact=True).click()
             expect(page.get_by_text("Ejecución completa: 6.000 eventos, proyección y resultados exportados.", exact=True)).to_be_visible(timeout=180000)
-            page.get_by_role("tab", name="Fallos y Morris", exact=True).click()
+            # El último lote exporta CSV, JSON y PDF: se espera a que termine ese rerun antes de navegar.
+            page.get_by_role("button", name="Stop", exact=True).wait_for(state="hidden", timeout=60000)
+            try:
+                page.get_by_role("tab", name="Fallos y Morris", exact=True).click()
+            except Exception:
+                page.screenshot(path=str(args.screenshots/"fallo_final.png"), full_page=True)
+                print(page.locator("body").inner_text()[:3000], flush=True)
+                raise
             expect(page.get_by_text("97.440", exact=True)).to_be_visible()
             evidence["simulacion"] = "Generación real desde 1 hasta 6000, primera vista 300, pausa, rerun, lote 400, reanudación y fin"
             evidence["ruta_simulacion"] = page.get_by_text("Ejecución local:", exact=False).inner_text()

@@ -36,7 +36,7 @@ class Kpi:
     delta: str | None = None
     trend: str = "flat"  # up, down o flat: dirección del cambio
     tone: str = "neutral"  # neutral, alert o calm: lectura del cambio, nunca solo por color
-    accent: str = "#2563EB"
+    accent: str = "#3B82F6"
 
 
 @dataclass(frozen=True)

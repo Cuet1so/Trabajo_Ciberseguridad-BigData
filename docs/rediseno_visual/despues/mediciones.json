@@ -2,13 +2,13 @@
   {
     "ancho": 1440,
     "alto": 900,
-    "cta_simulacion_y": 485,
-    "cta_revision_y": 485,
-    "pestanas_y": 270,
+    "cta_simulacion_y": 541,
+    "cta_revision_y": 541,
+    "pestanas_y": 272,
     "grafica_volumen_y": 1004,
-    "mapa_y": 999,
+    "mapa_y": 1011,
     "eje_error_px": 318,
-    "eje_matriz_px": 413,
+    "eje_matriz_px": 411,
     "guia_px": [
       1042,
       1042
@@ -25,23 +25,23 @@
       288
     ],
     "distancia_ayudas_px": [
-      3,
-      3,
-      3,
-      3
+      4,
+      4,
+      4,
+      4
     ],
     "scroll_perfiles_px": 0
   },
   {
     "ancho": 1024,
     "alto": 768,
-    "cta_simulacion_y": 422,
-    "cta_revision_y": 422,
-    "pestanas_y": 327,
-    "grafica_volumen_y": 1341,
-    "mapa_y": 1339,
+    "cta_simulacion_y": 466,
+    "cta_revision_y": 466,
+    "pestanas_y": 329,
+    "grafica_volumen_y": 1312,
+    "mapa_y": 1356,
     "eje_error_px": 536,
-    "eje_matriz_px": 543,
+    "eje_matriz_px": 541,
     "guia_px": [
       626,
       626
@@ -58,23 +58,23 @@
       288
     ],
     "distancia_ayudas_px": [
-      3,
-      3,
-      3,
-      3
+      4,
+      4,
+      4,
+      4
     ],
     "scroll_perfiles_px": 0
   },
   {
     "ancho": 390,
     "alto": 844,
-    "cta_simulacion_y": 436,
-    "cta_revision_y": 436,
-    "pestanas_y": 269,
-    "grafica_volumen_y": 1612,
-    "mapa_y": 1413,
+    "cta_simulacion_y": 532,
+    "cta_revision_y": 588,
+    "pestanas_y": 271,
+    "grafica_volumen_y": 1527,
+    "mapa_y": 1404,
     "eje_error_px": 249,
-    "eje_matriz_px": 256,
+    "eje_matriz_px": 254,
     "guia_px": [
       327,
       327
@@ -91,11 +91,11 @@
       288
     ],
     "distancia_ayudas_px": [
-      3,
-      3,
-      3,
-      3
+      4,
+      4,
+      4,
+      4
     ],
-    "scroll_perfiles_px": 233
+    "scroll_perfiles_px": 238
   }
 ]

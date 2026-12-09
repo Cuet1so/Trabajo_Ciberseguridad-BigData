@@ -22,7 +22,7 @@ parser = argparse.ArgumentParser(add_help=False)
 parser.add_argument("--review", type=Path)
 args, _ = parser.parse_known_args()
 
-st.set_page_config(page_title="CYBER DATA · Ciberseguridad y Big Data", page_icon="🛡️", layout="wide")
+st.set_page_config(page_title="CYBER DATA · Ciberseguridad y Big Data", page_icon=":material/shield:", layout="wide")
 apply_theme()
 if "clock" not in st.session_state:
     st.session_state.clock = PlaybackClock()
@@ -30,7 +30,27 @@ clock: PlaybackClock = st.session_state.clock
 st.session_state.setdefault("review_path", str(args.review or Path(".")))
 
 
-from home import render_home
+from home import open_reference, render_home
+
+# Estado sin iniciar: vista previa de la arquitectura en lugar de un panel vacío.
+PIPELINE_STAGES = (
+    ("#38BDF8", "Simulador", "semilla 42", "Un resumen por minuto y pasarela, desde el ID 1."),
+    ("#94A3B8", "CSV incremental", "2 × 3.000", "ambar.csv y cobalto.csv crecen con cada lote recibido."),
+    ("#CBD5E1", "Morris", "8 registros", "Por pasarela, con un generador aleatorio independiente."),
+    ("#2DD4BF", "Escalador + UMAP 2D", "300 → 5.700", "Ajuste único con los ID 1–300; el resto solo se transforma."),
+    ("#A78BFA", "K-means", "k = 3", "Centroides fijos; comparación en bloques de 1.500 resúmenes."),
+)
+PIPELINE_PREVIEW = (
+    '<section class="cd-arch" aria-label="Arquitectura del flujo"><h2>Así fluye cada evento hasta el panel</h2>'
+    '<p>Al iniciar, el simulador genera los 300 primeros resúmenes y ajusta una sola vez el escalador, UMAP y K-means; '
+    'entonces aparecen las tres vistas. Después, cada actualización procesa un lote de 100 eventos.</p><ol class="cd-flow">'
+    + "".join(f'<li style="--c:{color}"><div class="st"><i></i><b>{title}</b></div><code>{figure}</code><span>{text}</span></li>'
+              for color, title, figure, text in PIPELINE_STAGES)
+    + "</ol></section>")
+PIPELINE_QUESTIONS = (
+    '<div class="cd-qa"><div><b>¿Cuántos fallos?</b><span>Contrasta el recuento exacto de los CSV con los ocho registros Morris.</span></div>'
+    '<div><b>¿Qué patrones?</b><span>Explora los puntos UMAP y caracteriza los tres grupos K-means.</span></div>'
+    '<div><b>¿Qué ha cambiado?</b><span>Compara cuentas, fallos e IP entre periodos y pasarelas.</span></div></div>')
 st.session_state.setdefault("navigation", "Simulación" if args.review or "experiment" in st.session_state else "Inicio")
 home_tab, simulation_tab = st.tabs(["Inicio", "Simulación"], key="navigation", on_change="rerun")
 if home_tab.open:
@@ -183,7 +203,10 @@ with simulation_tab:
 
         timer()
 
-    if mode == "Simulación":
+    current_run = st.session_state.get("experiment")
+    # Una ejecución terminada o fallida no necesita temporizador: sin el fragmento, ninguna
+    # recarga periódica pendiente puede retirar del navegador las pestañas del último rerun.
+    if mode == "Simulación" and not (current_run is not None and (current_run.is_finished or current_run.failed)):
         install_playback_timer()
 
     def header(status: str, tone: str, run=None, line: str = "") -> None:
@@ -211,14 +234,12 @@ with simulation_tab:
             run = st.session_state.get("experiment")
             if run is None:
                 header("Sin iniciar", "paused", None, "Estado: sin iniciar · pulsa Iniciar simulación para generar el evento 1.")
-                st.markdown(
-                    '<div class="cd-empty"><h2>El panel se llena a medida que llegan los eventos</h2>'
-                    '<p>Al pulsar Iniciar simulación se generan los 300 primeros resúmenes, se ajustan UMAP y K-means '
-                    'y aparecen las tres vistas. También puedes elegir Revisión en la barra lateral para abrir la ejecución guardada en «.».</p>'
-                    '<div class="cd-qa"><div><b>¿Cuántos fallos?</b><span>Contrasta el recuento exacto de los CSV con los ocho registros Morris.</span></div>'
-                    '<div><b>¿Qué patrones?</b><span>Explora los puntos UMAP y caracteriza los tres grupos K-means.</span></div>'
-                    '<div><b>¿Qué ha cambiado?</b><span>Compara cuentas, fallos e IP entre periodos y pasarelas.</span></div></div></div>',
-                    unsafe_allow_html=True)
+                st.markdown(PIPELINE_PREVIEW, unsafe_allow_html=True)
+                # «Iniciar simulación» está en la barra de control, justo encima de esta vista previa.
+                with st.container(horizontal=True, vertical_alignment="center", key="empty_actions"):
+                    st.button("Abrir la ejecución de referencia", key="empty_review", on_click=open_reference)
+                    st.caption("O pulsa Iniciar simulación en la barra de control para generar el evento 1.")
+                st.markdown(PIPELINE_QUESTIONS, unsafe_allow_html=True)
                 return
             if run.failed:
                 clock.pause()

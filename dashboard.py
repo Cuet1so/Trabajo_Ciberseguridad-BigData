@@ -16,7 +16,7 @@ from bi_metrics import DashboardData, Kpi, MetricChange, PERIOD_NAMES, PROFILE_N
 from config import CONFIG, GATEWAYS, PROFILES
 from ui_runtime import remember_view
 from report import cluster_characterization, morris_metrics
-from ui_theme import (AMBER, BLUE, CLUSTER_COLORS, GATEWAY_COLORS, SUBTLE, card_head, chart_style, insight,
+from ui_theme import (ALERT, AMBER, BLUE, CLUSTER_COLORS, GATEWAY_COLORS, MUTED, NEUTRAL, SKY, SUBTLE, SURFACE, card_head, chart_style, insight,
                       kpi_grid, plot, section, swatch)
 
 if TYPE_CHECKING:
@@ -76,10 +76,10 @@ def render_overview(data: DashboardData) -> None:
             Kpi("Cambio frente a Ámbar", number(did, 3, signed=True), "Definitivo",
                 "Comparación definitiva · diferencia en diferencias de cuentas/min",
                 "Cambio de cuentas en Cobalto menos el cambio de cuentas en Ámbar, que conserva su distribución.",
-                accent="#0F172A"),
+                accent=NEUTRAL),
             Kpi("Eventos analizados", number(len(data.points)), "Acumulado",
                 "Acumulado · 3.000 resúmenes por pasarela · 3 grupos",
-                "Cada evento es un resumen por minuto y pasarela; hay dos resúmenes por minuto simulado.", accent="#64748B"),
+                "Cada evento es un resumen por minuto y pasarela; hay dos resúmenes por minuto simulado.", accent=MUTED),
         ]
         insight("Cambio en Cobalto entre mitades",
                 f"{number(accounts.difference, 3, signed=True)} cuentas distintas/min y "
@@ -95,10 +95,10 @@ def render_overview(data: DashboardData) -> None:
                 f"Media provisional · {number(observed['Cobalto']['resumenes'])} resúmenes · bajo observación",
                 "Cuentas distintas afectadas por minuto, promediadas sobre los resúmenes ya recibidos de Cobalto.", accent=BLUE),
             Kpi("Intentos fallidos", number(sum(g["fallos"] for g in observed.values())), "Acumulado", "Acumulado exacto · suma de ambos CSV",
-                "Total de intentos fallidos recibidos, no número de resúmenes.", accent="#0F172A"),
+                "Total de intentos fallidos recibidos, no número de resúmenes.", accent=NEUTRAL),
             Kpi("Puntos proyectados", number(data.points.cluster.notna().sum()), "Acumulado",
                 "Acumulado · UMAP 2D con el ajuste inicial", "300 eventos iniciales y transformación posterior sin reentrenar.",
-                accent="#64748B"),
+                accent=MUTED),
         ]
         insight("Resultados provisionales", "La comparación antes/después aparece al completar los 6.000 eventos "
                 "(1.500 resúmenes por pasarela y mitad). Mientras tanto, las medias usan solo lo ya recibido.", lead=True)
@@ -157,7 +157,7 @@ def render_morris(exp: Run, data: DashboardData) -> None:
                 _table(registers, decimals=0)
             with b:
                 fig = px.bar(registers, x="Registro", y="Estimación individual", color="Pasarela", barmode="group", color_discrete_map=GATEWAY_COLORS)
-                fig.update_traces(marker={"cornerradius": 3, "line": {"color": "white", "width": 1}})
+                fig.update_traces(marker={"cornerradius": 3, "line": {"color": SURFACE, "width": 1}})
                 plot(chart_style(fig, height=360), "registers_chart")
 
 
@@ -321,11 +321,11 @@ def render_detection(exp: Run, data: DashboardData) -> None:
                         if known_at:
                             marks.append((known_at, f"Cambio programado · ID {number(change_id)}", SUBTLE, "dot", 1.0))
                         if found:
-                            marks.append((found["instante"], f"Primera alerta · ID {number(found['id'])}", "#B91C1C", "dash", .86))
+                            marks.append((found["instante"], f"Primera alerta · ID {number(found['id'])}", ALERT, "dash", .86))
                         for x, label, color, dash, height in marks:
                             fig.add_shape(type="line", x0=x, x1=x, y0=0, y1=1, yref="paper", line={"color": color, "dash": dash, "width": 2})
                             fig.add_annotation(x=x, y=height, yref="paper", text=label, showarrow=False, xanchor="left", xshift=4,
-                                               font={"color": color, "size": 12}, bgcolor="rgba(255,255,255,.94)",
+                                               font={"color": color, "size": 12}, bgcolor="rgba(14,21,37,0.94)",
                                                bordercolor=color, borderwidth=1, borderpad=3)
                         chart_style(fig, height=320)
                         fig.update_layout(yaxis_title=unit, hovermode="x unified")
@@ -379,7 +379,7 @@ def render_comparison(exp: Run, data: DashboardData) -> None:
             insight("Lectura rápida", f"Cobalto {number(cobalt.difference, 3, signed=True)} {unit.lower()} "
                     f"({number(cobalt.percentage, 2, signed=True)}\u00a0%); Ámbar {number(amber.difference, 3, signed=True)} "
                     f"({number(amber.percentage, 2, signed=True)}\u00a0%).",
-                    tone="#B91C1C" if metric == "cuentas_medias" else BLUE)
+                    tone=ALERT if metric == "cuentas_medias" else SKY)
     with st.container(border=True, key="card_evidence"):
         card_head("De los patrones a la evidencia",
                   "Frecuencia de cada grupo K-means · porcentajes calculados sobre 1.500 resúmenes por barra",
@@ -401,7 +401,7 @@ def render_comparison(exp: Run, data: DashboardData) -> None:
         kpi_grid([Kpi("Diferencia en diferencias · cuentas/min", number(data.accounts_did, 3, signed=True), "Definitivo",
                       f"Cambio Cobalto: {number(c.difference, 3, signed=True)} · Cambio Ámbar: {number(a.difference, 3, signed=True)}",
                       "(Cobalto después − antes) − (Ámbar después − antes). Comparación descriptiva del experimento.",
-                      accent="#0F172A")], key="did", columns=1)
+                      accent=NEUTRAL)], key="did", columns=1)
     with right, st.container(border=True, key="card_conclusion"):
         card_head("Conclusión para la defensa")
         st.write(f"**Cobalto pasa de {number(c.before, 2)} a {number(c.after, 2)} cuentas/min** "

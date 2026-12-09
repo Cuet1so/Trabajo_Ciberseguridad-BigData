@@ -8,14 +8,18 @@ import plotly.graph_objects as go
 
 from bi_metrics import PERIOD_NAMES, PROFILE_NAMES
 from config import GATEWAYS
-from ui_theme import CLUSTER_COLORS, FONT, FONT_NUM, GATEWAY_COLORS, INK, chart_style
+from ui_theme import BG, CLUSTER_COLORS, FONT, FONT_NUM, GATEWAY_COLORS, INK, SURFACE, TEXT, chart_style
+
+# Hitos del flujo: ajuste inicial, mitad del experimento y final.
+MILESTONES = (300, 3000, 6000)
 
 
 def _morris_timeline(fig: go.Figure, history: pd.DataFrame, ticks: int) -> None:
     chart_style(fig, height=350)
-    # El primer hito tiene un dato por serie y aún no hay segmento que dibujar.
-    sizes = [7 if i == 0 else 0 for i in range(len(history))]
-    fig.update_traces(mode="lines+markers", marker_size=sizes)
+    # Marcadores solo en los hitos 300, 3.000 y 6.000 (el primero también cuando aún no hay segmento).
+    events = history["eventos"] if "eventos" in history else pd.Series(range(len(history)))
+    sizes = [8 if (i == 0 or e in MILESTONES) else 0 for i, e in enumerate(events)]
+    fig.update_traces(mode="lines+markers", marker={"size": sizes, "line": {"color": BG, "width": 2}})
     fig.update_layout(hovermode="x unified")
     fig.update_xaxes(type="date", tickformat="%d/%m\n%H:%M", nticks=ticks, tickangle=0,
                      unifiedhovertitle_text="<b>%{x|%d/%m/%Y · %H:%M}</b>")
@@ -73,11 +77,11 @@ def umap_map(points: pd.DataFrame, all_points: pd.DataFrame, centers: np.ndarray
             # para que siga legible sobre la nube de puntos.
             fig.add_trace(go.Scattergl(x=[xy[0]], y=[xy[1]], name=f"Centroide {group}", mode="markers",
                                       text=[f"C{group}"],
-                                      marker={"symbol": "x", "size": 14, "color": INK, "line": {"color": "white", "width": 2}},
+                                      marker={"symbol": "x", "size": 14, "color": INK, "line": {"color": BG, "width": 2}},
                                       showlegend=False, hovertemplate=f"<b>Centroide {group}</b><br>Fijo desde el evento 300<br>UMAP 1: %{{x:.3f}}<br>UMAP 2: %{{y:.3f}}<extra></extra>"))
             fig.add_annotation(x=xy[0], y=xy[1], text=f"<b>C{group}</b>", showarrow=True, arrowhead=0, arrowwidth=1,
-                               arrowcolor=INK, ax=22, ay=-22, font={"color": INK, "size": 13},
-                               bgcolor="rgba(255,255,255,.92)", bordercolor=INK, borderwidth=1, borderpad=3)
+                               arrowcolor="rgba(248,250,252,0.7)", ax=22, ay=-22, font={"color": INK, "size": 13, "family": FONT_NUM},
+                               bgcolor="rgba(14,21,37,0.92)", bordercolor="rgba(148,163,184,0.5)", borderwidth=1, borderpad=4)
     chart_style(fig, height=440)
     fig.update_layout(xaxis_title="UMAP 1", yaxis_title="UMAP 2", legend={"title": None, "itemsizing": "constant"})
     # El plano mantiene los mismos límites al cambiar los filtros; no se recalcula UMAP.
@@ -95,7 +99,8 @@ def profile_heatmap(cross: pd.DataFrame) -> go.Figure:
     profiles = [PROFILE_NAMES[p] for p in cross.columns]
     fig = go.Figure(go.Heatmap(z=cross.to_numpy(), x=profiles,
                               y=[f"Grupo {int(c)}" for c in cross.index], zmin=0, zmax=100,
-                              colorscale=[[0, "#F1F5F9"], [.5, "#93C5FD"], [1, "#1D4ED8"]],
+                              # Secuencial de un solo tono en modo oscuro: más claro = mayor porcentaje.
+                              colorscale=[[0, "#1B2742"], [.5, "#1E4FD0"], [1, "#7DD3FC"]],
                               texttemplate="%{z:.1f}\u00a0%", textfont={"size": 13, "family": FONT_NUM}, showscale=False,
                               xgap=5, ygap=5, hovertemplate="%{y}<br>%{x}: %{z:.2f}\u00a0% del grupo<extra></extra>"))
     chart_style(fig, height=250, legend=False)
@@ -111,14 +116,14 @@ def group_distribution(stats: pd.DataFrame) -> go.Figure:
     for cluster in range(3):
         values = stats[f"porcentaje_grupo_{cluster}"]
         fig.add_trace(go.Bar(x=values, y=labels, name=f"Grupo {cluster}", orientation="h",
-                            marker={"color": CLUSTER_COLORS[str(cluster)], "line": {"color": "white", "width": 2}},
+                            marker={"color": CLUSTER_COLORS[str(cluster)], "line": {"color": SURFACE, "width": 2}},
                             texttemplate="%{x:.1f}\u00a0%", textposition="inside",
-                            insidetextfont={"color": INK if cluster == 0 else "white", "size": 12, "family": FONT_NUM},
+                            insidetextfont={"color": BG, "size": 12, "family": FONT_NUM},
                             insidetextanchor="middle", customdata=stats.minutos.to_numpy(),
                             hovertemplate="%{y}<br>%{x:.2f}\u00a0% · %{customdata} resúmenes<extra>%{fullData.name}</extra>"))
     chart_style(fig, height=280)
     fig.update_layout(barmode="stack", bargap=.36, uniformtext={"minsize": 10, "mode": "hide"})
-    fig.update_xaxes(range=[0, 100], ticksuffix="\u00a0%", showgrid=True, gridcolor="#E8EDF3", title=None,
+    fig.update_xaxes(range=[0, 100], ticksuffix="\u00a0%", showgrid=True, gridcolor="rgba(148,163,184,0.10)", title=None,
                      tickfont={"family": FONT_NUM, "size": 11})
     fig.update_yaxes(autorange="reversed", showgrid=False, title=None, tickfont={"family": FONT, "size": 12})
     return fig
@@ -131,9 +136,10 @@ def before_after(stats: pd.DataFrame, metric: str, unit: str) -> go.Figure:
         fig.add_trace(go.Bar(x=subset.mitad.map(PERIOD_NAMES), y=subset[metric], name=gateway,
                             marker={"color": GATEWAY_COLORS[gateway], "cornerradius": 3},
                             texttemplate="%{y:.2f}", textposition="outside", cliponaxis=False,
-                            outsidetextfont={"color": INK, "family": FONT_NUM, "size": 12},
+                            outsidetextfont={"color": TEXT, "family": FONT_NUM, "size": 12},
                             hovertemplate=f"%{{x}}<br>%{{y:.3f}} {unit}<extra>{gateway}</extra>"))
     chart_style(fig, height=300)
     fig.update_layout(barmode="group", bargap=.38, bargroupgap=.08, yaxis_title=unit)
     fig.update_yaxes(range=[0, max(float(stats[metric].max())*1.24, 1)])
+    fig.update_xaxes(tickfont={"family": FONT, "size": 12})
     return fig

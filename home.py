@@ -12,64 +12,104 @@ from bi_metrics import number
 REFERENCE_SUMMARY = Path("resultados/resumen_defensa.json")
 
 HOME_CSS = """<style>
-.st-key-card_home_hero .st-key-home_actions{gap:10px;margin-top:12px}
-.st-key-home_actions button{min-height:44px}
-.hm-kicker{display:flex;align-items:center;gap:10px;font-size:.9rem;font-weight:600;color:var(--muted)}
-.hm-kicker .cd-emblem{width:30px;height:30px}
-.hm-hero h1{font-size:clamp(2rem,3.5vw,3.05rem)!important;line-height:1.08!important;letter-spacing:-.035em;font-weight:700!important;color:var(--ink)!important;
-margin:16px 0!important;padding:0!important;max-width:19ch}
+[data-testid="stMain"] .stVerticalBlock.st-key-card_home_hero{padding:clamp(18px,3vw,36px) clamp(18px,3vw,40px) clamp(20px,3vw,40px);
+background:radial-gradient(720px 340px at 0% 0%,rgba(59,130,246,.16),transparent 66%),
+radial-gradient(520px 280px at 100% 100%,rgba(245,158,11,.07),transparent 70%),var(--surface)}
+.hm-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.hm-brand{display:flex;align-items:center;gap:10px}
+.hm-brand .cd-emblem{width:34px;height:34px}
+.hm-brand b{font-size:.95rem;font-weight:750;letter-spacing:.04em;color:var(--ink)}
+.hm-brand span{font-size:.84rem;color:var(--muted)}
+.hm-badge{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(56,189,248,.3);background:rgba(56,189,248,.07);border-radius:999px;
+padding:5px 12px;font-size:.8rem;color:var(--slate-300);white-space:nowrap}
+.hm-badge i{width:7px;height:7px;border-radius:50%;background:var(--sky-400);box-shadow:0 1px 6px rgba(56,189,248,.6)}
+.hm-badge b{font:600 .8rem var(--font-num);font-variant-numeric:tabular-nums;color:var(--ink)}
+.hm-hero h1{font-size:clamp(2.1rem,4vw,3.4rem)!important;line-height:1.04!important;letter-spacing:-.035em;color:var(--ink)!important;
+margin:8px 0 18px!important;padding:0!important;max-width:16ch;text-wrap:balance}
 .hm-hero h1 span{display:block}
-.hm-lead{font-size:1rem!important;line-height:1.55;color:var(--muted);max-width:56ch;margin:0!important}
-.hm-figure{margin:0;background:var(--inset);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
-.hm-figure svg{width:100%;height:auto;max-height:320px;display:block}
+.hm-hero h1 .a{font-weight:500;color:var(--slate-300)}
+.hm-hero h1 .b{font-weight:800}
+.hm-lead{font-size:1.02rem!important;line-height:1.6;color:var(--muted)!important;max-width:54ch;margin:0!important}
+.st-key-card_home_hero .st-key-home_actions{gap:10px;margin-top:10px}
+.st-key-home_actions button{min-height:46px;padding:0 20px}
+.hm-figure{margin:0;background:linear-gradient(180deg,rgba(10,16,29,.9),rgba(10,16,29,.6));border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 12px}
+.hm-figure svg{width:100%;height:auto;display:block}
 .hm-figure figcaption{font-size:.82rem;color:var(--muted);margin-top:8px;line-height:1.45}
-.hm-steps{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0;padding:0;counter-reset:s}
-.hm-steps li{position:relative;padding:0 18px 0 0}
-.hm-steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--surface);
-font:600 .8rem/1 var(--font-num);margin-bottom:12px;position:relative;z-index:1}
-.hm-steps li::after{content:"";position:absolute;left:28px;right:0;top:13.5px;height:1px;background:#cbd5e1}
-.hm-steps li:last-child::after{display:none}
-.hm-steps b{display:block;font-size:.98rem;color:var(--ink);margin-bottom:4px}
-.hm-steps span{display:block;font-size:.86rem;line-height:1.5;color:var(--muted)}
-.hm-steps em{font-style:normal;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:.85rem;color:var(--blue)}
-.hm-action h3{font-size:1.12rem;font-weight:650;margin:0 0 4px;padding:0}
-.hm-action p{color:var(--muted);font-size:.92rem!important;line-height:1.55;margin:0!important}
-.hm-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-.hm-preview div{background:var(--inset);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.hm-preview b{display:block;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:1.2rem;font-weight:600;color:var(--ink);letter-spacing:-.02em}
-.hm-preview span{font-size:.82rem;color:var(--muted);line-height:1.35;display:block;margin-top:2px}
-.hm-list{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px}
-.hm-list li{display:flex;gap:8px;font-size:.9rem;color:var(--muted);line-height:1.5}
-.hm-list li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--blue);margin-top:.55em}
-.hm-note{font-size:.86rem!important;color:var(--muted);line-height:1.6;border-left:3px solid var(--line);padding:2px 0 2px 14px;max-width:90ch}
-@media(max-width:1000px){.hm-steps{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:22px}
-.hm-steps li:nth-child(2)::after{display:none}}
-@media(max-width:560px){.hm-steps{grid-template-columns:1fr;row-gap:16px}.hm-steps li::after{display:none}
-.hm-steps li{display:grid;grid-template-columns:28px 1fr;column-gap:12px;padding:0}.hm-steps li::before{grid-row:span 2;margin:0}}
+.hm-bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"s s m r" "u k k r";gap:14px}
+.hm-tile{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;background:var(--surface);border:1px solid var(--line);
+border-radius:var(--radius);padding:18px 20px;transition:border-color .2s var(--ease)}
+.hm-tile:hover{border-color:var(--line-strong)}
+.hm-tile.s{grid-area:s}.hm-tile.m{grid-area:m}.hm-tile.u{grid-area:u}.hm-tile.k{grid-area:k}
+.hm-th{display:flex;align-items:center;gap:9px}
+.hm-th i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.hm-tile h3{font-size:1.05rem!important;font-weight:700!important;margin:0!important;padding:0!important;color:var(--ink)}
+.hm-tile p{font-size:.88rem!important;line-height:1.55;color:var(--muted)!important;margin:0!important;max-width:60ch}
+.hm-chips{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.hm-chips li{display:inline-flex;align-items:center;gap:8px;margin:0;background:var(--inset);border:1px solid var(--line);border-radius:8px;
+padding:6px 10px;font:500 .8rem/1 var(--font-num);color:var(--slate-300)}
+.hm-chips i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.hm-chips b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.hm-fig{margin-top:auto;padding-top:12px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.hm-fig b{font:600 1.75rem/1 var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:var(--ink)}
+.hm-fig span{font-size:.82rem;color:var(--muted)}
+.hm-ref{grid-area:r;background:radial-gradient(360px 220px at 100% 0%,rgba(56,189,248,.10),transparent 70%),var(--surface-2);border-color:var(--line-strong)}
+.hm-ref dl{margin:8px 0 0;display:grid;gap:0}
+.hm-ref dl div{display:grid;gap:3px;padding:11px 0;border-top:1px solid var(--line)}
+.hm-ref dt{font-size:.8rem;color:var(--muted);line-height:1.35;order:2}
+.hm-ref dd{margin:0;font:600 1.35rem/1.1 var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--ink);order:1}
+.hm-ref .hm-verify{display:flex;align-items:center;gap:7px;margin-top:auto;padding-top:10px;font-size:.8rem;color:var(--emerald-300)}
+.hm-ref .hm-verify svg{width:14px;height:14px}
+.hm-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;border-top:1px solid var(--line);padding-top:20px;margin-top:16px}
+.hm-foot h3{font-size:.95rem!important;font-weight:700!important;margin:0 0 8px!important;padding:0!important}
+.hm-list{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+.hm-list li{display:flex;gap:9px;font-size:.88rem;color:var(--muted);line-height:1.5;margin:0}
+.hm-list li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--sky-400);margin-top:.55em}
+.hm-note{font-size:.86rem!important;color:var(--muted)!important;line-height:1.6;margin:0!important;max-width:34rem}
+@container workspace (max-width:1000px){
+  .hm-bento{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"s s" "m u" "k k" "r r"}
+  .hm-ref dl{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}
+}
+@container workspace (max-width:600px){
+  .hm-bento{grid-template-columns:minmax(0,1fr);grid-template-areas:"s" "m" "u" "k" "r"}
+  .hm-foot{grid-template-columns:minmax(0,1fr)}
+  .hm-badge{white-space:normal}
+}
 </style>"""
 
 
 def _scope_figure() -> str:
-    """Ejemplo del enunciado: 40 fallos sobre 2 cuentas frente a 40 fallos sobre 25 cuentas."""
-    rows = []
-    for index, (title, accounts) in enumerate((("Día 1 · 40 fallos sobre 2 cuentas", 2), ("Día 2 · 40 fallos sobre 25 cuentas", 25))):
-        top = 14 + index*124
-        dots = "".join(f'<rect x="{8 + (i % 10)*12}" y="{top + 24 + (i//10)*12}" width="8" height="8" rx="2" fill="#94A3B8"/>' for i in range(40))
+    """Ejemplo del enunciado como red: 40 fallos sobre 2 cuentas frente a 40 fallos sobre 25 cuentas."""
+    panels = []
+    for index, (day, accounts) in enumerate((("Día 1", 2), ("Día 2", 25))):
+        top = 8 + index*120
+        cells = "".join(f'<rect x="{18 + (i % 10)*11}" y="{top + 40 + (i//10)*11}" width="7" height="7" rx="1.5" fill="#64748B"/>'
+                        for i in range(40))
+        hub = (150, top + 61)
         if accounts == 2:
-            targets = [(300, top + 38), (300, top + 62)]
-            marks = "".join(f'<circle cx="{x}" cy="{y}" r="9" fill="#2563EB"/>' for x, y in targets)
+            targets = [(330, top + 47), (330, top + 79)]
+            nodes = "".join(f'<circle cx="{x}" cy="{y}" r="14" fill="none" stroke="#38BDF8" stroke-opacity=".28"/>'
+                            f'<circle cx="{x}" cy="{y}" r="8.5" fill="#3B82F6" stroke="#7DD3FC" stroke-width="1.4"/>' for x, y in targets)
         else:
-            targets = [(262 + (i % 5)*19, top + 22 + (i//5)*13) for i in range(25)]
-            marks = "".join(f'<circle cx="{x}" cy="{y}" r="5" fill="#2563EB"/>' for x, y in targets)
-        links = "".join(f'<path d="M128 {top + 50} C 190 {top + 50}, 200 {y}, {x - 10} {y}" fill="none" stroke="#CBD5E1" stroke-width="1"/>'
-                        for x, y in targets)
-        rows.append(f'<text x="8" y="{top + 10}" font-size="12.5" font-weight="600" fill="#0F172A">{title}</text>'
-                    f'{links}{dots}{marks}')
-    legend = ('<rect x="8" y="262" width="8" height="8" rx="2" fill="#94A3B8"/><text x="22" y="270" font-size="11.5" fill="#475569">intento fallido</text>'
-              '<circle cx="128" cy="266" r="4.5" fill="#2563EB"/><text x="138" y="270" font-size="11.5" fill="#475569">cuenta afectada</text>')
-    return ('<svg viewBox="0 0 360 278" role="img" font-family="Inter, system-ui, sans-serif" '
+            targets = [(296 + (i % 5)*20, top + 39 + (i//5)*11) for i in range(25)]
+            nodes = "".join(f'<circle cx="{x}" cy="{y}" r="4" fill="#3B82F6" stroke="#7DD3FC" stroke-width="1"/>' for x, y in targets)
+        links = "".join(f'<path d="M{hub[0]} {hub[1]} C {hub[0] + 70} {hub[1]}, {x - 70} {y}, {x - 6} {y}" fill="none" '
+                        f'stroke="url(#hm-link)" stroke-width="1.1"/>' for x, y in targets)
+        panels.append(
+            f'<rect x="4" y="{top}" width="412" height="106" rx="10" fill="rgba(148,163,184,.035)" stroke="rgba(148,163,184,.14)"/>'
+            f'<text x="18" y="{top + 24}" font-size="12.5" font-weight="700" fill="#F8FAFC">{day}</text>'
+            f'<text x="402" y="{top + 24}" text-anchor="end" font-size="11.5" font-family="JetBrains Mono, monospace" fill="#94A3B8">'
+            f'40 fallos → <tspan fill="#7DD3FC" font-weight="600">{accounts}</tspan> cuentas</text>'
+            f'{cells}<path d="M128 {hub[1]} H{hub[0]}" stroke="#64748B" stroke-width="1.2"/>'
+            f'<circle cx="{hub[0]}" cy="{hub[1]}" r="3.2" fill="#94A3B8"/>{links}{nodes}')
+    legend = ('<rect x="18" y="252" width="7" height="7" rx="1.5" fill="#64748B"/><text x="31" y="259" font-size="11.5" fill="#94A3B8">intento fallido</text>'
+              '<circle cx="140" cy="255.5" r="4" fill="#3B82F6" stroke="#7DD3FC"/><text x="151" y="259" font-size="11.5" fill="#94A3B8">cuenta afectada</text>'
+              '<line x1="268" y1="255.5" x2="292" y2="255.5" stroke="#38BDF8" stroke-opacity=".8" stroke-width="1.6"/>'
+              '<text x="299" y="259" font-size="11.5" fill="#94A3B8">conexión</text>')
+    defs = ('<defs><linearGradient id="hm-link" x1="0" x2="1" y1="0" y2="0">'
+            '<stop offset="0" stop-color="#64748B" stop-opacity=".5"/><stop offset="1" stop-color="#38BDF8" stop-opacity=".85"/></linearGradient></defs>')
+    return ('<svg viewBox="0 0 420 266" role="img" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" '
             'aria-label="Mismo volumen, distinto alcance: 40 fallos sobre 2 cuentas frente a 40 fallos sobre 25 cuentas">'
-            + "".join(rows) + legend + "</svg>")
+            + defs + "".join(panels) + legend + "</svg>")
 
 
 def reference_preview() -> list[tuple[str, str]]:
@@ -84,7 +124,7 @@ def reference_preview() -> list[tuple[str, str]]:
     items = [(number(cobalt["cuentas_medias"], 3, signed=True), "cuentas/min en Cobalto entre mitades"),
              (number(cobalt["fallos_medios"], 3, signed=True), "fallos/min en Cobalto en el mismo periodo"),
              (number(did, 3, signed=True), "cuentas/min descontado el cambio de Ámbar"),
-             (f"{number(morris['error_relativo_porcentaje'], 2)}\u00a0%", "error de Morris en Cobalto")]
+             (f"{number(morris['error_relativo_porcentaje'], 2)} %", "error de Morris en Cobalto")]
     return items
 
 
@@ -100,15 +140,46 @@ def open_reference() -> None:
     st.session_state.review_requested = True
 
 
+STEPS = (
+    ("s", "#38BDF8", "Streaming", "Un resumen por minuto y pasarela, escrito en dos CSV a medida que llega.", "6.000", "eventos · 2 × 3.000 filas",
+     '<ul class="hm-chips"><li><i style="--c:#F59E0B"></i>ambar.csv<b>3.000</b></li><li><i style="--c:#3B82F6"></i>cobalto.csv<b>3.000</b></li></ul>'),
+    ("m", "#CBD5E1", "Morris", "Ocho registros por pasarela estiman los fallos acumulados con un generador aleatorio propio.", "8", "registros por pasarela", ""),
+    ("u", "#2DD4BF", "UMAP 2D", "Ajuste único con los primeros eventos; el resto se proyecta sin volver a entrenar.", "300 → 5.700", "ajuste → transformación", ""),
+    ("k", "#A78BFA", "K-means", "Tres grupos con centroides fijos, comparados antes y después en bloques iguales.", "k = 3", "4 bloques de 1.500 resúmenes",
+     '<ul class="hm-chips"><li><i style="--c:#2DD4BF"></i>Grupo<b>0</b></li><li><i style="--c:#A78BFA"></i>Grupo<b>1</b></li>'
+     '<li><i style="--c:#EC4899"></i>Grupo<b>2</b></li></ul>'),
+)
+
+
+def _bento(preview: list[tuple[str, str]]) -> str:
+    tiles = "".join(
+        f'<article class="hm-tile {area}" style="--c:{color}"><div class="hm-th"><i aria-hidden="true"></i><h3>{title}</h3></div>'
+        f'<p>{text}</p>{extra}<div class="hm-fig"><b>{figure}</b><span>{unit}</span></div></article>'
+        for area, color, title, text, figure, unit, extra in STEPS)
+    check = ('<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" '
+             'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+    rows = "".join(f"<div><dt>{escape(label)}</dt><dd>{escape(value)}</dd></div>" for value, label in preview)
+    reference = ('<article class="hm-tile hm-ref"><h3>Ejecución de referencia</h3>'
+                 '<p>Ejecución sellada incluida en el proyecto. Sus archivos e integridad se comprueban antes de mostrarla.</p>'
+                 + (f'<dl aria-label="Cifras clave de la referencia">{rows}</dl>' if preview else "")
+                 + f'<span class="hm-verify">{check}Se abre con «Revisar resultados»</span></article>')
+    return (f'<section class="hm-bento" aria-labelledby="hm-bento-title"><h2 class="sr-only" id="hm-bento-title">Del evento a la explicación</h2>'
+            f'{tiles}{reference}</section>')
+
+
 def render_home() -> None:
     from ui_theme import EMBLEM
     st.html(HOME_CSS)
     with st.container(border=True, key="card_home_hero"):
-        intro, diagram = st.columns([1.15, 1], gap="medium", vertical_alignment="center")
+        st.markdown(
+            f'<div class="hm-topbar"><div class="hm-brand">{EMBLEM}<div><b>CYBER DATA</b><br><span>Observatorio de autenticación</span></div></div>'
+            '<span class="hm-badge"><i aria-hidden="true"></i>Semilla <b>42</b> · <b>6.000</b> eventos · <b>2</b> pasarelas</span></div>',
+            unsafe_allow_html=True)
+        intro, diagram = st.columns([1.1, 1], gap="large", vertical_alignment="center")
         with intro:
             st.markdown(
-                f'<header class="hm-hero"><div class="hm-kicker">{EMBLEM}CYBER DATA · Observatorio de autenticación</div>'
-                '<h1>Los fallos cuentan una parte. <span>Las cuentas revelan el cambio.</span></h1>'
+                '<header class="hm-hero"><h1><span class="a">Los fallos cuentan una parte.</span> '
+                '<span class="b">Las cuentas revelan el cambio.</span></h1>'
                 '<p class="hm-lead">Ámbar y Cobalto envían un resumen por minuto. Sigue la simulación en directo '
                 'o explora cómo cambió el número de cuentas afectadas en la ejecución de referencia.</p></header>',
                 unsafe_allow_html=True)
@@ -121,32 +192,13 @@ def render_home() -> None:
             '40 intentos fallidos afectan primero a 2 cuentas y después a 25.</figcaption></figure>',
             unsafe_allow_html=True)
 
-    with st.container(border=True, key="card_home_pipeline"):
-        st.markdown(
-            '<ol class="hm-steps" aria-label="Del evento a la explicación">'
-            '<li><b>Streaming</b><span><em>6.000</em> resúmenes, uno por minuto y pasarela, guardados en dos CSV a medida que llegan.</span></li>'
-            '<li><b>Morris</b><span><em>8</em> registros por pasarela estiman los fallos acumulados con un generador aleatorio propio.</span></li>'
-            '<li><b>UMAP 2D</b><span>Ajuste con los <em>300</em> primeros eventos; el resto se proyecta sin volver a entrenar.</span></li>'
-            '<li><b>K-means</b><span><em>3</em> grupos fijos que se comparan antes y después con <em>1.500</em> resúmenes por bloque.</span></li></ol>',
-            unsafe_allow_html=True)
+    st.markdown(_bento(reference_preview()), unsafe_allow_html=True)
 
-    simulation, review = st.columns(2)
-    with simulation, st.container(border=True, key="card_home_simulation", height="stretch"):
-        st.markdown(
-            '<div class="hm-action"><h3>Qué incluye la simulación</h3>'
-            '<p>Genera los eventos desde el ID 1 y controla la reproducción.</p><ul class="hm-list">'
-            '<li>Primera proyección en el evento 300; después, un lote de 100 por actualización.</li>'
-            '<li>Pausa, avanza lote a lote o cambia la velocidad sin perder lo recibido.</li>'
-            '<li>Al terminar, descarga los CSV, el resumen JSON y el informe PDF.</li></ul></div>', unsafe_allow_html=True)
-    with review, st.container(border=True, key="card_home_review", height="stretch"):
-        preview = reference_preview()
-        cells = "".join(f"<div><b>{escape(value)}</b><span>{escape(label)}</span></div>" for value, label in preview)
-        st.markdown(
-            '<div class="hm-action"><h3>Ejecución de referencia</h3>'
-            '<p>Abre la ejecución sellada incluida en el proyecto. Antes de mostrarla se comprueban sus archivos e integridad.</p>'
-            + (f'<div class="hm-preview" aria-label="Cifras clave de la referencia">{cells}</div>' if preview else "")
-            + "</div>", unsafe_allow_html=True)
-
-    st.markdown('<p class="hm-note">Los datos son sintéticos. Los grupos describen patrones y las alertas señalan cambios de '
-                'comportamiento; por sí solos no confirman un ataque real. Las cuentas se miden por minuto, no como usuarios únicos '
-                'de toda la simulación.</p>', unsafe_allow_html=True)
+    st.markdown(
+        '<footer class="hm-foot"><div><h3>Qué incluye la simulación</h3><ul class="hm-list">'
+        '<li>Primera proyección en el evento 300; después, un lote de 100 por actualización.</li>'
+        '<li>Pausa, avanza lote a lote o cambia la velocidad sin perder lo recibido.</li>'
+        '<li>Al terminar, descarga los CSV, el resumen JSON y el informe PDF.</li></ul></div>'
+        '<div><h3>Cómo leer los resultados</h3><p class="hm-note">Los datos son sintéticos. Los grupos describen patrones y las alertas '
+        'señalan cambios de comportamiento; por sí solos no confirman un ataque real. Las cuentas se miden por minuto, '
+        'no como usuarios únicos de toda la simulación.</p></div></footer>', unsafe_allow_html=True)
