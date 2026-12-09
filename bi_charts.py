@@ -11,17 +11,27 @@ from config import GATEWAYS
 from ui_theme import CLUSTER_COLORS, FONT, FONT_NUM, GATEWAY_COLORS, INK, chart_style
 
 
+def _morris_timeline(fig: go.Figure, history: pd.DataFrame, ticks: int) -> None:
+    chart_style(fig, height=350)
+    # El primer hito tiene un dato por serie y aún no hay segmento que dibujar.
+    sizes = [7 if i == 0 else 0 for i in range(len(history))]
+    fig.update_traces(mode="lines+markers", marker_size=sizes)
+    fig.update_layout(hovermode="x unified")
+    fig.update_xaxes(type="date", tickformat="%d/%m\n%H:%M", nticks=ticks, tickangle=0,
+                     unifiedhovertitle_text="<b>%{x|%d/%m/%Y · %H:%M}</b>")
+    if len(history) == 1:
+        fig.update_xaxes(tickmode="array", tickvals=history.instante)
+
+
 def morris_evolution(history: pd.DataFrame) -> go.Figure:
     fig = go.Figure()
     for gateway in GATEWAYS:
         for prefix, title, dash in (("real", "exacto", "solid"), ("morris", "Morris", "dot")):
-            fig.add_trace(go.Scatter(x=history.instante, y=history[f"{prefix}_{gateway}"], mode="lines",
+            fig.add_trace(go.Scatter(x=history.instante, y=history[f"{prefix}_{gateway}"],
                                     name=f"{gateway} {title}", line={"color": GATEWAY_COLORS[gateway], "dash": dash, "width": 2},
-                                    hovertemplate="%{x|%d/%m %H:%M}<br>%{y:,.0f} intentos fallidos<extra>%{fullData.name}</extra>"))
-    chart_style(fig, height=350)
-    fig.update_layout(yaxis_title="Intentos fallidos acumulados", hovermode="x unified")
-    fig.update_yaxes(tickformat=",.0f")
-    fig.update_xaxes(type="date", tickformat="%d/%m\n%H:%M", nticks=5)
+                                    hovertemplate="%{fullData.name} · %{y:,.0f} intentos<extra></extra>"))
+    _morris_timeline(fig, history, ticks=4)
+    fig.update_yaxes(title="Intentos fallidos acumulados", tickformat=",.0f")
     return fig
 
 
@@ -30,13 +40,11 @@ def morris_error(history: pd.DataFrame) -> go.Figure:
     for gateway in GATEWAYS:
         exact = history[f"real_{gateway}"]
         relative = 100*(history[f"morris_{gateway}"]-exact).abs().div(exact.where(exact.ne(0))).fillna(0)
-        fig.add_trace(go.Scatter(x=history.instante, y=relative, name=gateway, mode="lines",
+        fig.add_trace(go.Scatter(x=history.instante, y=relative, name=gateway,
                                 line={"color": GATEWAY_COLORS[gateway], "width": 2},
-                                hovertemplate="%{x|%d/%m %H:%M}<br>Error: %{y:.2f} %<extra>%{fullData.name}</extra>"))
-    chart_style(fig, height=350)
-    fig.update_layout(yaxis_title="Error absoluto / exacto (%)", hovermode="x unified")
-    fig.update_yaxes(rangemode="tozero", ticksuffix=" %")
-    fig.update_xaxes(type="date", tickformat="%d/%m\n%H:%M", nticks=4, tickangle=0)
+                                hovertemplate="%{fullData.name} · %{y:.2f} %<extra></extra>"))
+    _morris_timeline(fig, history, ticks=4)
+    fig.update_yaxes(title="Error relativo absoluto (%)", rangemode="tozero", ticksuffix=" %")
     return fig
 
 
@@ -44,16 +52,18 @@ def umap_map(points: pd.DataFrame, all_points: pd.DataFrame, centers: np.ndarray
     data = points.copy()
     data["grupo"] = data.cluster.astype(str)
     data["fase"] = np.where(data.id <= 300, "Ajuste inicial", "Transformación posterior")
+    data["perfil_visible"] = data.perfil.map(PROFILE_NAMES)
     fig = px.scatter(data, x="umap_x", y="umap_y", color="grupo", symbol="grupo",
                      symbol_map={"0": "circle", "1": "diamond", "2": "square"},
                      color_discrete_map=CLUSTER_COLORS, category_orders={"grupo": ["0", "1", "2"]},
-                     custom_data=["id", "instante", "pasarela", "fallos", "cuentas", "ips_origen", "cluster", "fase", "perfil"],
+                     custom_data=["id", "instante", "pasarela", "fallos", "cuentas", "ips_origen", "cluster", "fase", "perfil", "perfil_visible"],
                      render_mode="webgl", opacity=.65)
     fig.update_traces(marker={"size": 5, "line": {"width": 0}}, hovertemplate=(
-        "<b>Grupo %{customdata[6]} · %{customdata[2]}</b><br>"
-        "ID %{customdata[0]} · %{customdata[7]}<br>Instante: %{customdata[1]}<br>"
-        "Fallos/min: %{customdata[3]}<br>Cuentas/min: %{customdata[4]}<br>IP/min: %{customdata[5]}<br>"
-        "Perfil real (auditoría): %{customdata[8]}<extra></extra>"))
+        "<b>%{customdata[2]} · Grupo %{customdata[6]}</b><br>"
+        "Instante · %{customdata[1]|%d/%m/%Y %H:%M}<br>"
+        "Fallos/min · <b>%{customdata[3]}</b><br>Cuentas/min · <b>%{customdata[4]}</b><br>"
+        "IP/min · <b>%{customdata[5]}</b><br>"
+        "ID %{customdata[0]} · %{customdata[7]}<br>Perfil simulado · %{customdata[9]}<extra></extra>"))
     for trace in fig.data:
         trace.name = f"Grupo {trace.name}"
     if centers is not None:
@@ -82,14 +92,16 @@ def umap_map(points: pd.DataFrame, all_points: pd.DataFrame, centers: np.ndarray
 
 
 def profile_heatmap(cross: pd.DataFrame) -> go.Figure:
-    fig = go.Figure(go.Heatmap(z=cross.to_numpy(), x=[PROFILE_NAMES[p] for p in cross.columns],
+    profiles = [PROFILE_NAMES[p] for p in cross.columns]
+    fig = go.Figure(go.Heatmap(z=cross.to_numpy(), x=profiles,
                               y=[f"Grupo {int(c)}" for c in cross.index], zmin=0, zmax=100,
                               colorscale=[[0, "#F1F5F9"], [.5, "#93C5FD"], [1, "#1D4ED8"]],
-                              texttemplate="%{z:.1f} %", textfont={"size": 14, "family": FONT_NUM}, showscale=False,
+                              texttemplate="%{z:.1f} %", textfont={"size": 13, "family": FONT_NUM}, showscale=False,
                               xgap=5, ygap=5, hovertemplate="%{y}<br>%{x}: %{z:.2f} % del grupo<extra></extra>"))
     chart_style(fig, height=250, legend=False)
     fig.update_yaxes(autorange="reversed", showgrid=False, tickfont={"family": FONT, "size": 12})
-    fig.update_xaxes(tickfont={"size": 12})
+    fig.update_xaxes(tickmode="array", tickvals=profiles, ticktext=[name.replace(" ", "<br>", 1) for name in profiles],
+                     tickangle=0, tickfont={"size": 12})
     return fig
 
 
@@ -101,7 +113,8 @@ def group_distribution(stats: pd.DataFrame) -> go.Figure:
         fig.add_trace(go.Bar(x=values, y=labels, name=f"Grupo {cluster}", orientation="h",
                             marker={"color": CLUSTER_COLORS[str(cluster)], "line": {"color": "white", "width": 2}},
                             texttemplate="%{x:.1f} %", textposition="inside",
-                            insidetextfont={"color": "white", "size": 12, "family": FONT_NUM}, insidetextanchor="middle", customdata=stats.minutos.to_numpy(),
+                            insidetextfont={"color": INK if cluster == 0 else "white", "size": 12, "family": FONT_NUM},
+                            insidetextanchor="middle", customdata=stats.minutos.to_numpy(),
                             hovertemplate="%{y}<br>%{x:.2f} % · %{customdata} resúmenes<extra>%{fullData.name}</extra>"))
     chart_style(fig, height=280)
     fig.update_layout(barmode="stack", bargap=.36, uniformtext={"minsize": 10, "mode": "hide"})

@@ -104,11 +104,12 @@ with simulation_tab:
                 chosen = st.selectbox("Ejecuciones completas", available,
                                       format_func=lambda path: "Referencia incluida" if path == "." else path,
                                       key="review_choice", persist_state="session")
-                if st.button("Abrir seleccionada", key="open_selected", width="stretch"):
+                if st.button("Abrir seleccionada", key="open_selected", type="primary", width="stretch"):
                     st.session_state.review_path = chosen
                     st.session_state.review_requested = True
-            st.text_input("Carpeta de la ejecución terminada", key="review_path", persist_state="session")
-            load = st.button("Cargar ejecución", key="load_review", type="primary", width="stretch")
+            with st.expander("Abrir otra carpeta"):
+                st.text_input("Carpeta de la ejecución terminada", key="review_path", persist_state="session")
+                load = st.button("Cargar ejecución", key="load_review", width="stretch")
             requested = st.session_state.pop("review_requested", False)
             if load or requested or (args.review and "reviewed" not in st.session_state and "review_error" not in st.session_state):
                 try:
@@ -190,9 +191,7 @@ with simulation_tab:
         detail = header_detail(run) if run is not None else "Sin eventos recibidos"
         with header_slot.container():
             app_header(status=status, tone=tone, events=events, total=6000, detail=detail,
-                       meta=f"minuto simulado {number(events//2)}")
-            if line:
-                st.caption(line)
+                       meta=f"minuto simulado {number(events//2)}", note=line)
 
     @serialized_ui_operation
     def live() -> None:
@@ -205,7 +204,7 @@ with simulation_tab:
                 st.info("Carga una ejecución terminada desde la barra lateral. La ejecución de referencia está en la carpeta «.».")
                 return
             source = "Ejecución de referencia incluida" if Path(run.output_dir).resolve() == Path(".").resolve() else str(run.output_dir)
-            header("Integridad verificada", "review", run, f"Modo revisión · Integridad verificada · {source}")
+            header("Integridad verificada", "review", run, f"Revisión · {source}")
         else:
             if "start_error" in st.session_state:
                 st.error(st.session_state.start_error)

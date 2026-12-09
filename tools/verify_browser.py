@@ -7,9 +7,172 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import Browser, Locator, Page, expect, sync_playwright
+
+
+def top_in_main(locator: Locator) -> int:
+    """Distancia al inicio de la página de Streamlit, aunque haya scroll interno."""
+    return locator.evaluate("""e => {
+        const main = e.closest('[data-testid="stMain"]');
+        return Math.round(e.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop);
+    }""")
+
+
+def check_kpi_alignment(page: Page) -> dict:
+    rows = page.locator(".cd-kpis:visible").evaluate_all("""grids => grids.flatMap(grid => {
+        const rows = new Map();
+        for (const card of grid.querySelectorAll('article')) {
+            const box = card.getBoundingClientRect();
+            if (!box.width) continue;
+            const top = Math.round(box.top);
+            if (!rows.has(top)) rows.set(top, []);
+            rows.get(top).push({value: card.querySelector('.cd-kpi-value').getBoundingClientRect().top,
+                                height: box.height});
+        }
+        return Array.from(rows.values()).filter(row => row.length > 1);
+    })""")
+    assert rows, "La prueba de alineación requiere al menos dos tarjetas en la misma fila"
+    differences = {key: max(max(c[key] for c in row) - min(c[key] for c in row) for row in rows)
+                   for key in ("value", "height")}
+    assert max(differences.values()) <= 1, differences
+    return {"filas_comparadas": len(rows), "desfase_cifras_px": round(differences["value"], 2),
+            "diferencia_alturas_px": round(differences["height"], 2)}
+
+
+def check_help(page: Page, button: Locator, *, keyboard: bool, touch: bool) -> int:
+    button.scroll_into_view_if_needed()
+    if keyboard:
+        button.focus()
+        button.press("Enter")
+    elif touch:
+        button.tap()
+    else:
+        button.click()
+    tip = page.get_by_role("tooltip")
+    expect(tip).to_be_visible()
+    expect(tip).to_have_attribute("id", button.get_attribute("aria-describedby"))
+    box = tip.evaluate("""e => {
+        const b = e.getBoundingClientRect();
+        const painted = [[b.left+5,b.top+5],[b.right-5,b.bottom-5]].every(
+            ([x,y]) => e.contains(document.elementFromPoint(x,y)));
+        return {width: Math.round(b.width), fits: b.left >= 0 && b.top >= 0 &&
+                b.right <= innerWidth && b.bottom <= innerHeight && e.scrollWidth <= e.clientWidth+1, painted};
+    }""")
+    assert box["fits"] and box["painted"], box
+    tip.hover()
+    expect(tip).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(tip).to_be_hidden()
+    return box["width"]
+
+
+def chart_geometry(chart: Locator) -> dict:
+    chart.wait_for()
+    geometry = chart.evaluate("""p => {
+        const ticks = [...p.querySelectorAll('.xaxislayer-above .xtick text')]
+            .map(t => t.getBoundingClientRect()).sort((a,b) => a.left-b.left);
+        return {eje_px: Math.round(p._fullLayout.xaxis._length), marcas: ticks.length,
+                solapadas: ticks.some((tick,i) => i > 0 && tick.left < ticks[i-1].right-1)};
+    }""")
+    assert geometry["marcas"] >= 2 and not geometry["solapadas"], geometry
+    return geometry
+
+
+def wait_for_map(page: Page, count: int, x_range: list[float] | None = None) -> None:
+    """Espera el render de Plotly que corresponde a la selección y al encuadre."""
+    page.wait_for_function("""([count, bounds]) => {
+        const plot = document.querySelector('.st-key-umap_chart .js-plotly-plot');
+        const points = plot?._fullData?.reduce((n,t) => n + (t.customdata?.length || 0), 0);
+        const range = plot?._fullLayout?.xaxis?.range;
+        return points === count && (!bounds || bounds.every((v,i) => Math.abs(range[i]-v) < 1e-6));
+    }""", arg=[count, x_range])
+
+
+def check_morris_hover(page: Page, chart: Locator) -> None:
+    chart.scroll_into_view_if_needed()
+    x, y = chart.evaluate("""p => {
+        const trace = p._fullData[0], axes = p._fullLayout, box = p.getBoundingClientRect();
+        const i = Math.floor(trace.x.length / 2);
+        return [box.left + axes.xaxis._offset + axes.xaxis.d2p(trace.x[i]),
+                box.top + axes.yaxis._offset + axes.yaxis.d2p(trace.y[i])];
+    }""")
+    page.mouse.move(x, y)
+    hover = chart.locator(".hoverlayer")
+    expect(hover).to_contain_text("Cobalto Morris")
+    content = hover.text_content()
+    assert len(re.findall(r"\d{2}/\d{2}/\d{4}", content)) == 1, content
+    for gateway in ("Ámbar", "Cobalto"):
+        for series in ("exacto", "Morris"):
+            assert content.count(f"{gateway} {series}") == 1, content
+
+
+def measure_reference(browser: Browser, url: str, width: int, height: int, errors: list[str]) -> dict:
+    """Misma referencia y viewport de la auditoría, con estado de navegación nuevo."""
+    mobile = width == 390
+    page = browser.new_page(viewport={"width": width, "height": height}, has_touch=mobile)
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    try:
+        page.goto(url)
+        page.get_by_role("tab", name="Inicio", exact=True).click(timeout=60000)
+        review = page.get_by_role("button", name="Revisar resultados", exact=True)
+        review.wait_for()
+        page.evaluate("document.fonts.ready")
+        buttons = [page.get_by_role("button", name="Nueva simulación", exact=True), review]
+        cta = [top_in_main(button) for button in buttons]
+        assert all(y + button.bounding_box()["height"] <= height for y, button in zip(cta, buttons, strict=True)), cta
+        review.click()
+        expect(page.get_by_text("97.440", exact=True)).to_be_visible(timeout=60000)
+        volume = page.locator(".st-key-morris_chart .js-plotly-plot")
+        precision = page.locator(".st-key-morris_error_chart .js-plotly-plot")
+        precision.wait_for()
+        tabs_y = top_in_main(page.get_by_role("tablist").last)
+        overview = page.locator(".cd-kpis.cols-4:visible")
+        assert tabs_y < min(height, top_in_main(overview))
+        expect(overview.locator("article")).to_have_count(4)
+        if mobile:
+            expect(overview.locator("article:visible")).to_have_count(2)
+            overview.get_by_label("Mostrar indicadores de contexto").check()
+        expect(overview.locator("article:visible")).to_have_count(4)
+        kpis = check_kpi_alignment(page)
+        help_buttons = overview.get_by_role("button")
+        tips = [check_help(page, help_buttons.first, keyboard=True, touch=False),
+                check_help(page, help_buttons.last, keyboard=False, touch=mobile)]
+        if mobile:
+            overview.get_by_label("Mostrar indicadores de contexto").uncheck()
+        error_axis = chart_geometry(precision)["eje_px"]
+        volume_y = top_in_main(volume)
+        if width == 1440:
+            check_morris_hover(page, volume)
+        if width == 1024:
+            assert error_axis > 400 and top_in_main(precision) > volume_y, error_axis
+
+        page.get_by_role("tab", name="Mapa UMAP y grupos").click()
+        heatmap = page.locator(".st-key-profile_heatmap .js-plotly-plot")
+        heat_width = chart_geometry(heatmap)["eje_px"]
+        cell_width = heat_width / 3
+        longest_label = heatmap.evaluate("""p => Math.max(...[...p.querySelectorAll('.heatmaplayer text')]
+            .map(t => t.getComputedTextLength()))""")
+        assert 0 < longest_label <= cell_width - 5, (longest_label, cell_width)
+        map_y = top_in_main(page.locator(".st-key-umap_chart .js-plotly-plot"))
+
+        page.get_by_role("tab", name="Antes y después").click()
+        page.get_by_text("Guía de defensa · los cinco criterios del enunciado", exact=True).click()
+        guide = page.locator(".cd-guide")
+        expect(guide.locator("summary")).to_have_count(5)
+        guide.locator("summary").first.press("Enter")
+        expect(guide.get_by_text("Requisito", exact=True).first).to_be_visible()
+        guide_size = guide.evaluate("e => [e.clientWidth, e.scrollWidth]")
+        assert guide_size[1] <= guide_size[0] + 1, guide_size
+        assert page.evaluate("document.documentElement.scrollWidth") == width
+        return {"ancho": width, "alto": height, "cta_simulacion_y": cta[0], "cta_revision_y": cta[1],
+                "pestanas_y": tabs_y, "grafica_volumen_y": volume_y, "mapa_y": map_y,
+                "eje_error_px": error_axis, "eje_matriz_px": heat_width, "guia_px": guide_size,
+                "kpi": kpis, "ayudas_visibles_px": tips}
+    finally:
+        page.close()
 
 
 def main() -> None:
@@ -75,11 +238,16 @@ def main() -> None:
         expect(plot.locator(".hoverlayer")).to_contain_text("Cuentas/min", timeout=10000)
         expect(plot.locator(".hoverlayer")).to_contain_text("IP/min")
         expect(plot.locator(".hoverlayer")).to_contain_text("Instante")
+        expect(plot.locator(".hoverlayer")).to_contain_text("Fallos/min")
+        expect(plot.locator(".hoverlayer")).to_contain_text("Perfil simulado")
+        expect(plot.locator(".hoverlayer")).to_contain_text(re.compile(r"\d{2}/\d{2}/\d{4} \d{2}:\d{2}"))
+        expect(plot.locator(".hoverlayer")).to_contain_text(re.compile("Pocos fallos|Fallos concentrados|Fallos repartidos"))
         plot.screenshot(path=str(args.screenshots/"mapa_completo.png"))
         evidence["tooltip"] = "Instante, cuentas e IP visibles al pasar el cursor por un punto real"
-        for label, option in (("Pasarela", "Cobalto"), ("Periodo", "Segunda mitad")):
+        for label, option, count in (("Pasarela", "Cobalto", 3000), ("Periodo", "Segunda mitad", 1500)):
             page.get_by_role("combobox", name=label, exact=True).click()
             page.get_by_role("option", name=option, exact=True).click()
+            wait_for_map(page, count)
         expect(page.get_by_text("1.500 puntos seleccionados de 6.000", exact=False)).to_be_visible()
         page.get_by_role("button", name="Restablecer", exact=True).click()
         expect(page.get_by_text("6.000 puntos seleccionados de 6.000", exact=False)).to_be_visible()
@@ -87,10 +255,7 @@ def main() -> None:
         expect(page.get_by_role("combobox", name="Periodo", exact=True)).to_have_value("Completo")
         # Esperar al gráfico nuevo: el contador de selección se pinta antes
         # de que Plotly termine de sustituir el nodo DOM del lote filtrado.
-        page.wait_for_function("""() => {
-            const p = document.querySelector('.st-key-umap_chart .js-plotly-plot');
-            return p?._fullData?.reduce((n,t)=>n+(t.customdata?.length||0),0) === 6000;
-        }""")
+        wait_for_map(page, 6000)
         page.get_by_role("button", name="Stop", exact=True).wait_for(state="hidden", timeout=30000)
         page.wait_for_timeout(150)
         plot = page.locator(".st-key-umap_chart .js-plotly-plot")
@@ -112,6 +277,7 @@ def main() -> None:
         page.get_by_role("combobox", name="Origen de la proyección", exact=True).click()
         page.get_by_role("option", name="Ajuste inicial (1–300)", exact=True).click()
         expect(page.get_by_text("300 puntos seleccionados de 6.000", exact=False)).to_be_visible()
+        wait_for_map(page, 300)
         # Comprueba también el límite de Streamlit: uirevision no sobrevive a
         # todas las recreaciones. El encuadre explícito sí tiene estado persistente.
         observed_range = page.locator(".js-plotly-plot:visible").first.evaluate("p => Array.from(p._fullLayout.xaxis.range)")
@@ -124,20 +290,17 @@ def main() -> None:
             field.press("Enter")
         page.get_by_text("Fijar límites de los ejes", exact=True).click()
         expect(page.get_by_role("checkbox", name="Fijar límites de los ejes")).to_be_checked()
+        wait_for_map(page, 300, zoomed_range)
         page.get_by_role("combobox", name="Origen de la proyección", exact=True).click()
         page.get_by_role("option", name="Transformados (301–6000)", exact=True).click()
         expect(page.get_by_text("5.700 puntos seleccionados de 6.000", exact=False)).to_be_visible()
-        page.wait_for_function("""([lo,hi]) => {
-            const p=document.querySelector('.st-key-umap_chart .js-plotly-plot');
-            const r=p?._fullLayout?.xaxis?.range;
-            return r && Math.abs(r[0]-lo)<1e-6 && Math.abs(r[1]-hi)<1e-6;
-        }""", arg=[lower, upper])
-        actual = page.locator(".js-plotly-plot:visible").first.evaluate("p => Array.from(p._fullLayout.xaxis.range)")
-        assert all(abs(a-b) < 1e-6 for a,b in zip(actual, (lower, upper), strict=True)), (actual, lower, upper)
+        wait_for_map(page, 5700, zoomed_range)
         evidence["encuadre_persistente"] = "Límites introducidos conservados tras cambiar el filtro; comprobados contra el rango real Plotly"
         page.get_by_text("Fijar límites de los ejes", exact=True).click()
+        wait_for_map(page, 5700, original_range)
         page.get_by_role("combobox", name="Origen de la proyección", exact=True).click()
         page.get_by_role("option", name="Ajuste inicial (1–300)", exact=True).click()
+        wait_for_map(page, 300)
         page.get_by_role("tab", name="Fallos y Morris", exact=True).click()
         expect(page.get_by_role("combobox", name="Pasarela", exact=True)).to_have_count(0)
         page.get_by_role("tab", name="Mapa UMAP y grupos", exact=True).click()
@@ -171,6 +334,9 @@ def main() -> None:
             expect(page.get_by_text("Resultados provisionales", exact=True)).to_be_visible()
             expect(page.get_by_text("Media provisional · 150 resúmenes · referencia", exact=True)).to_be_visible()
             expect(page.get_by_text("Comparación definitiva", exact=False)).to_have_count(0)
+            page.get_by_role("tab", name="Fallos y Morris").click()
+            for key, series in (("morris_chart", 4), ("morris_error_chart", 2)):
+                expect(page.locator(f".st-key-{key} .scatterlayer path.point")).to_have_count(series)
             # Pausa confirmada: un rerun de filtro no escribe otro lote.
             before = page.get_by_text("Último ID:", exact=False).inner_text()
             page.get_by_role("tab", name="Mapa UMAP y grupos").click()
@@ -251,6 +417,10 @@ def main() -> None:
             expect(page.get_by_text("Último ID: 300", exact=False)).to_be_visible(timeout=60000)
             page.get_by_role("button", name="Pausar", exact=True).click()
             evidence["reinicio"] = "Confirmación obligatoria, nueva ejecución 300, archivos previos conservados"
+        evidence["mediciones_referencia"] = [
+            measure_reference(browser, args.url, width, height, errors)
+            for width, height in ((1440, 900), (1024, 768), (390, 844))
+        ]
         evidence["errores_javascript"] = errors
         assert not errors
         assert page.get_by_test_id("stException").count() == 0

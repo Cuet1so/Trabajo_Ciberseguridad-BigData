@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cached_property
 from math import isfinite
 
 import pandas as pd
@@ -55,7 +56,15 @@ class DashboardData:
     clusters: pd.DataFrame
     correspondence: pd.DataFrame
 
-    @property
+    @cached_property
+    def gateways(self) -> dict[str, dict[str, float]]:
+        indicators = gateway_kpis(self.raw)
+        for gateway in indicators.values():
+            count = gateway["resumenes"]
+            gateway["fallos_medios"] = gateway["fallos"] / count if count else 0.0
+        return indicators
+
+    @cached_property
     def comparison_ready(self) -> bool:
         return len(self.periods) == 4 and bool(self.periods.minutos.eq(1500).all())
 
@@ -65,7 +74,7 @@ class DashboardData:
         row = self.changes[(self.changes.pasarela == gateway) & (self.changes.metrica == metric)].iloc[0]
         return MetricChange(float(row.antes), float(row.despues), float(row.diferencia), float(row.variacion_porcentaje))
 
-    @property
+    @cached_property
     def accounts_did(self) -> float:
         return self.change("Cobalto", "cuentas_medias").difference - self.change("Ámbar", "cuentas_medias").difference
 

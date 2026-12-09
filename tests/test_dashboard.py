@@ -185,11 +185,19 @@ def test_ui_kpis_reset_filters_and_reuse_snapshot(real_run, monkeypatch):
 
 
 def test_only_active_view_persists_filters_and_never_advances_on_filter(tmp_path, monkeypatch):
+    from unittest.mock import Mock
     import bi_charts
+    import dashboard
     from playback import PlaybackClock
     from time import monotonic
     def forbidden(*a, **kw):
-        raise AssertionError("No construir gráficos de vistas ocultas")
+        raise AssertionError("Se construyó contenido de una vista o un detalle cerrado")
+    distribution = Mock(wraps=bi_charts.group_distribution)
+    selection = Mock(wraps=dashboard.cluster_characterization)
+    monkeypatch.setattr(bi_charts, "group_distribution", distribution)
+    monkeypatch.setattr(dashboard, "cluster_characterization", selection)
+    monkeypatch.setattr(dashboard, "defense_guide_rows", forbidden)
+    monkeypatch.setattr(dashboard, "_table", forbidden)
     with StreamingExperiment(tmp_path, projector=StubProjector()) as exp:
         exp.step()
         app = simulation_app(Path("app.py").resolve(), default_timeout=30)
@@ -204,6 +212,8 @@ def test_only_active_view_persists_filters_and_never_advances_on_filter(tmp_path
             guard.setattr(bi_charts, "morris_evolution", forbidden)
             app.run()
             assert not app.exception
+        distribution.assert_called_once()
+        selection.assert_not_called()  # La selección completa reutiliza los agregados del lote.
         clock = app.session_state["clock"]
         clock.resume(monotonic(), immediate=True)
         app.selectbox(key="gateway_filter").set_value("Cobalto").run()
@@ -220,8 +230,10 @@ def test_only_active_view_persists_filters_and_never_advances_on_filter(tmp_path
         assert app.selectbox(key="source_filter").value == "Ajuste inicial (1–300)"
         app.selectbox(key="source_filter").set_value("Transformados (301–6000)").run()
         assert any("No hay eventos" in e.value for e in app.info)
+        distribution.assert_called_once()
         app.button(key="step").click().run()
         assert exp.event_count == 400
+        assert distribution.call_count == 2  # El nuevo lote invalida la figura global.
         assert any("50 puntos seleccionados" in c.value for c in app.caption)
 
 

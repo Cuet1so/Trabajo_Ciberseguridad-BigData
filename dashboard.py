@@ -38,7 +38,15 @@ def _data(exp: Run) -> DashboardData:
     if cached is None or cached[0] != token:
         cached = (token, build_dashboard_data(exp.from_csv(), exp.snapshot()))
         st.session_state.dashboard_snapshot = cached
+        st.session_state.pop("dashboard_distribution", None)
     return cached[1]
+
+
+def _plot_distribution(data: DashboardData, key: str) -> None:
+    """Las dos vistas comparten la figura global del último lote de esta sesión."""
+    if "dashboard_distribution" not in st.session_state:
+        st.session_state.dashboard_distribution = charts.group_distribution(data.periods)
+    plot(st.session_state.dashboard_distribution, key)
 
 
 def _table(frame: pd.DataFrame, *, decimals: int = 2, key: str | None = None) -> None:
@@ -73,21 +81,20 @@ def render_overview(data: DashboardData) -> None:
                 "Acumulado · 3.000 resúmenes por pasarela · 3 grupos",
                 "Cada evento es un resumen por minuto y pasarela; hay dos resúmenes por minuto simulado.", accent="#64748B"),
         ]
-        insight("Comparación final: alcance sobre las cuentas y volumen de fallos",
-                f"Cobalto cambia {number(accounts.difference, 3, signed=True)} cuentas/min "
-                f"({number(accounts.percentage, 2, signed=True)} %), frente a {number(failures.difference, 3, signed=True)} fallos/min. "
-                "Comparar volumen y alcance permite interpretar el comportamiento.", lead=True)
+        insight("Cambio en Cobalto entre mitades",
+                f"{number(accounts.difference, 3, signed=True)} cuentas distintas/min y "
+                f"{number(failures.difference, 3, signed=True)} intentos fallidos/min.", lead=True)
     else:
         # Medias de lo ya recibido: provisionales y sin comparar mitades incompletas.
-        observed = data.raw.groupby("pasarela").agg(cuentas=("cuentas", "mean"), resumenes=("id", "size"))
+        observed = data.gateways
         cards = [
-            Kpi("Cuentas en Ámbar", number(observed.loc["Ámbar", "cuentas"], 2), "Provisional",
-                f"Media provisional · {number(observed.loc['Ámbar', 'resumenes'])} resúmenes · referencia",
+            Kpi("Cuentas en Ámbar", number(observed["Ámbar"]["cuentas_medias"], 2), "Provisional",
+                f"Media provisional · {number(observed['Ámbar']['resumenes'])} resúmenes · referencia",
                 "Cuentas distintas afectadas por minuto, promediadas sobre los resúmenes ya recibidos de Ámbar.", accent=AMBER),
-            Kpi("Cuentas en Cobalto", number(observed.loc["Cobalto", "cuentas"], 2), "Provisional",
-                f"Media provisional · {number(observed.loc['Cobalto', 'resumenes'])} resúmenes · bajo observación",
+            Kpi("Cuentas en Cobalto", number(observed["Cobalto"]["cuentas_medias"], 2), "Provisional",
+                f"Media provisional · {number(observed['Cobalto']['resumenes'])} resúmenes · bajo observación",
                 "Cuentas distintas afectadas por minuto, promediadas sobre los resúmenes ya recibidos de Cobalto.", accent=BLUE),
-            Kpi("Intentos fallidos", number(data.raw.fallos.sum()), "Acumulado", "Acumulado exacto · suma de ambos CSV",
+            Kpi("Intentos fallidos", number(sum(g["fallos"] for g in observed.values())), "Acumulado", "Acumulado exacto · suma de ambos CSV",
                 "Total de intentos fallidos recibidos, no número de resúmenes.", accent="#0F172A"),
             Kpi("Puntos proyectados", number(data.points.cluster.notna().sum()), "Acumulado",
                 "Acumulado · UMAP 2D con el ajuste inicial", "300 eventos iniciales y transformación posterior sin reentrenar.",
@@ -95,7 +102,7 @@ def render_overview(data: DashboardData) -> None:
         ]
         insight("Resultados provisionales", "La comparación antes/después aparece al completar los 6.000 eventos "
                 "(1.500 resúmenes por pasarela y mitad). Mientras tanto, las medias usan solo lo ya recibido.", lead=True)
-    kpi_grid(cards)
+    kpi_grid(cards, key="overview", compact_overview=True)
 
 
 def _trend(value: float) -> str:
@@ -107,7 +114,7 @@ def render_morris(exp: Run, data: DashboardData) -> None:
             "El CSV da el total exacto. Morris lo aproxima con ocho registros por pasarela; cada resumen puede contener muchos fallos.")
     errors = {}
     for gateway, column in zip(GATEWAYS, st.columns(2), strict=True):
-        exact = int(data.raw.loc[data.raw.pasarela == gateway, "fallos"].sum())
+        exact = int(data.gateways[gateway]["fallos"])
         m = morris_metrics(exact, exp.morris.estimate(gateway))
         errors[gateway] = m
         with column, st.container(border=True, key=f"card_morris_{gateway}"):
@@ -120,18 +127,18 @@ def render_morris(exp: Run, data: DashboardData) -> None:
                     "Media de ocho estimaciones 2^c−1; diferencia con signo = estimación menos exacto.",
                     f"{number(m['diferencia_con_signo'], signed=True)} vs. CSV", _trend(m["diferencia_con_signo"]), "neutral",
                     GATEWAY_COLORS[gateway]),
-            ], columns=2)
-    left, right = st.columns([1.55, 1])
+            ], key=f"morris-{gateway}", columns=2)
+    chart_row = st.container(horizontal=True, key="morris_charts")
     history = pd.DataFrame(exp.history)
-    with left, st.container(border=True, key="card_volume"):
+    with chart_row.container(border=True, key="card_volume"):
         card_head("Volumen acumulado", "Línea continua: CSV exacto · punteada: estimación Morris",
                   "Cada punto es el total acumulado tras un lote. Morris solo guarda ocho exponentes por pasarela.")
         plot(charts.morris_evolution(history), "morris_chart")
         insight("Lectura rápida", "Morris sigue la forma de la curva exacta con muy poca memoria: "
                 + "; ".join(f"{g} {number(m['diferencia_con_signo'], signed=True)} intentos" for g, m in errors.items())
                 + " frente al CSV en este evento.")
-    with right, st.container(border=True, key="card_precision"):
-        card_head("Precisión de la estimación", "Error absoluto respecto al CSV, en porcentaje",
+    with chart_row.container(border=True, key="card_precision"):
+        card_head("Error relativo absoluto (%)", "Diferencia absoluta de Morris respecto al total del CSV",
                   "Menor porcentaje significa menor error. El error de Morris es aleatorio: puede crecer o reducirse con nuevos lotes.")
         plot(charts.morris_error(history), "morris_error_chart")
         worst = max(errors, key=lambda g: errors[g]["error_relativo_porcentaje"])
@@ -166,31 +173,36 @@ def render_map(exp: Run, data: DashboardData) -> None:
     section("¿Qué patrones de actividad aparecen?",
             "Cada punto es un resumen. El color identifica su grupo K-means; las cruces C0, C1 y C2 son los centroides fijos.")
     with st.container(border=True, key="card_filters"):
-        a, b, c, d = st.columns([1, 1, 1.3, .7], vertical_alignment="bottom")
-        gateway = a.selectbox("Pasarela", ["Ambas", *GATEWAYS], key="gateway_filter", persist_state="session", on_change="rerun")
-        period = b.selectbox("Periodo", ["Completo", "Primera mitad", "Segunda mitad"], key="period_filter", persist_state="session", on_change="rerun")
+        filters = st.container(horizontal=True, key="map_filters")
+        gateway = filters.selectbox("Pasarela", ["Ambas", *GATEWAYS], key="gateway_filter", persist_state="session", on_change="rerun")
+        period = filters.selectbox("Periodo", ["Completo", "Primera mitad", "Segunda mitad"], key="period_filter", persist_state="session", on_change="rerun")
         # El valor inicial explícito también se conserva al remontar el widget
         # tras cambiar de modo. En el callback la selección ya viene del estado.
         resetting = st.session_state.pop("resetting_map_filters", False)
-        groups = c.multiselect("Grupos K-means", [0, 1, 2], default=None if resetting else [0, 1, 2], key="group_filter", persist_state="session", on_change="rerun")
-        d.button("Restablecer", key="reset_filters", on_click=_reset_filters, width="stretch", help="Mostrar ambas pasarelas, todo el periodo y los tres grupos.")
-        selected = filter_points(data.points, gateway, period, groups)
-        source = st.selectbox("Origen de la proyección", ["Todos", "Ajuste inicial (1–300)", "Transformados (301–6000)"],
-                              key="source_filter", persist_state="session", on_change="rerun",
-                              help="Filtra los puntos visibles; no cambia los modelos ni sus coordenadas.")
+        groups = filters.multiselect("Grupos K-means", [0, 1, 2], default=None if resetting else [0, 1, 2],
+                                     key="group_filter", persist_state="session", on_change="rerun")
+        source = filters.selectbox("Origen de la proyección", ["Todos", "Ajuste inicial (1–300)", "Transformados (301–6000)"],
+                                   key="source_filter", persist_state="session", on_change="rerun",
+                                   help="Filtra los puntos visibles conservando los modelos y sus coordenadas.")
+        selected = data.points
+        if gateway != "Ambas" or period != "Completo" or len(groups) != 3:
+            selected = filter_points(selected, gateway, period, groups)
         if source != "Todos":
             selected = selected[selected.id.le(300) if source.startswith("Ajuste") else selected.id.gt(300)]
         trained = int(selected.id.le(300).sum())
-        st.caption(f"{number(len(selected))} puntos seleccionados de {number(len(data.points))} · "
-                   f"{number(trained)} de ajuste inicial · {number(len(selected)-trained)} transformados después")
-    main, aside = st.columns([2.1, 1])
-    with main, st.container(border=True, key="card_map"):
+        with st.container(horizontal=True, vertical_alignment="center"):
+            st.caption(f"{number(len(selected))} puntos seleccionados de {number(len(data.points))} · "
+                       f"{number(trained)} de ajuste inicial · {number(len(selected)-trained)} transformados después")
+            st.button("Restablecer", key="reset_filters", on_click=_reset_filters,
+                      help="Mostrar ambas pasarelas, todo el periodo y los tres grupos.")
+    map_row = st.container(horizontal=True, key="map_selection")
+    with map_row.container(border=True, key="card_map"):
         card_head("Mapa UMAP 2D", "Resúmenes coloreados por grupo K-means; la forma repite el grupo para no depender del color",
                   "UMAP se ajustó con los ID 1–300 y proyecta el resto con transform. Las distancias en el plano no tienen unidades.")
         figure = charts.umap_map(selected, data.points, exp.centroids, groups)
         figure.update_layout(uirevision=f"{exp.output_dir}:umap")
+        st.caption("Para conservar el zoom al filtrar, fija los límites en «Encuadre persistente del mapa».")
         with st.expander("Encuadre persistente del mapa"):
-            st.caption("El zoom de arrastre puede restablecerse al filtrar. Fija aquí los límites para conservar la misma zona durante la sesión.")
             fixed = st.checkbox("Fijar límites de los ejes", key="fixed_map_bounds", persist_state="session")
             limits = []
             for axis, label in (("xaxis", "UMAP 1"), ("yaxis", "UMAP 2")):
@@ -207,14 +219,17 @@ def render_map(exp: Run, data: DashboardData) -> None:
                 st.warning("Cada mínimo debe ser menor que su máximo y ambos deben ser finitos. Se muestra el plano completo.")
         plot(figure, "umap_chart")
         st.caption("UMAP 1 y 2 no tienen unidades físicas. Los límites del plano se conservan al filtrar; los modelos no se vuelven a entrenar.")
-    with aside, st.container(border=True, key="card_selection"):
+    with map_row.container(border=True, key="card_selection"):
         card_head("Lectura de la selección", "Medias por grupo de los puntos visibles",
                   "Se calcula después de agrupar: el perfil simulado no entra en UMAP ni en K-means.")
         if selected.empty:
             st.info("No hay eventos en la selección actual. Amplía los filtros o pulsa Restablecer.")
             chars, cross = pd.DataFrame(), pd.DataFrame()
         else:
-            chars, cross = cluster_characterization(selected)
+            if len(selected) == len(data.points):
+                chars, cross = data.clusters, data.correspondence
+            else:
+                chars, cross = cluster_characterization(selected)
             for row in chars.itertuples():
                 majority = cross.loc[row.cluster].idxmax()
                 st.markdown(f'<div class="cd-group" style="--c:{CLUSTER_COLORS[str(row.cluster)]}">'
@@ -223,8 +238,8 @@ def render_map(exp: Run, data: DashboardData) -> None:
                             f'<div class="cd-group-body">{number(row.fallos_medios, 2)} fallos/min · {number(row.ips_medias, 2)} IP/min<br>'
                             f'{escape(PROFILE_NAMES[majority])}: {number(float(cross.loc[row.cluster].max()), 1)} % del grupo</div></div>', unsafe_allow_html=True)
             st.caption("Descripción calculada después de agrupar. Los ID de grupo no tienen un significado prefijado.")
-    a, b = st.columns(2)
-    with a, st.container(border=True, key="card_profiles"):
+    chart_row = st.container(horizontal=True, key="map_charts")
+    with chart_row.container(border=True, key="card_profiles"):
         card_head("¿Coinciden grupos y perfiles?", "Selección actual · porcentaje de cada perfil dentro de su grupo",
                   "El perfil simulado solo se usa para auditar los grupos después de formarlos.")
         if not cross.empty:
@@ -234,21 +249,23 @@ def render_map(exp: Run, data: DashboardData) -> None:
                                                  for g in cross.index))
         else:
             st.info("Selecciona puntos para contrastar los perfiles.")
-    with b, st.container(border=True, key="card_distribution"):
+    with chart_row.container(border=True, key="card_distribution"):
         card_head("Distribución de los grupos", "Todos los eventos recibidos · 1.ª y 2.ª mitad por pasarela",
                   "Cada barra suma 100 %. Con la ejecución completa, cada barra resume 1.500 resúmenes.")
-        plot(charts.group_distribution(data.periods), "map_group_distribution")
+        _plot_distribution(data, "map_group_distribution")
         shift = _largest_shift(data)
         if shift:
             insight("Lectura rápida", shift)
         if not data.comparison_ready:
             st.caption("Frecuencias provisionales: los periodos todavía no están completos.")
-    with st.expander("Medias por grupo y protocolo de entrenamiento"):
-        if not chars.empty:
-            _table(chars.drop(columns="interpretacion"), decimals=3)
-        st.write("**4 medidas → StandardScaler → UMAP 2D → K-means (k=3).** Los ID 1–300 "
-                 "(150 por pasarela) ajustan los tres modelos una sola vez. Los siguientes usan transform y predict. "
-                 "ID, instante, pasarela y perfil quedan fuera del vector de aprendizaje.")
+    protocol = st.expander("Medias por grupo y protocolo de entrenamiento", key="protocol_open", on_change="rerun")
+    if protocol.open:
+        with protocol:
+            if not chars.empty:
+                _table(chars.drop(columns="interpretacion"), decimals=3)
+            st.write("**4 medidas → StandardScaler → UMAP 2D → K-means (k=3).** Los ID 1–300 "
+                     "(150 por pasarela) ajustan los tres modelos una sola vez. Los siguientes usan transform y predict. "
+                     "ID, instante, pasarela y perfil quedan fuera del vector de aprendizaje.")
     st.caption("El perfil simulado sirve solo para auditoría posterior. Un grupo describe patrones de acceso; por sí solo no demuestra un ataque real.")
 
 
@@ -350,11 +367,12 @@ def render_comparison(exp: Run, data: DashboardData) -> None:
         st.info("La comparación final estará disponible al completar 6.000 eventos: requiere exactamente 1.500 resúmenes por pasarela y mitad.")
         render_detection(exp, data)
         return
-    for column, metric, title, caption, unit in zip(st.columns(2), ("cuentas_medias", "fallos_medios"),
+    chart_row = st.container(horizontal=True, key="comparison_charts")
+    for metric, title, caption, unit in zip(("cuentas_medias", "fallos_medios"),
             ("El alcance sobre las cuentas", "El volumen de intentos fallidos"),
             ("Cuentas distintas afectadas por minuto", "Mismo rango de fallos en los dos perfiles de muchos fallos"),
             ("Cuentas/min", "Fallos/min"), strict=True):
-        with column, st.container(border=True, key=f"card_comparison_{metric}"):
+        with chart_row.container(border=True, key=f"card_comparison_{metric}"):
             card_head(title, caption, "Media por minuto de 1.500 resúmenes en cada barra. Ámbar actúa como referencia sin cambio programado.")
             plot(charts.before_after(data.periods, metric, unit), f"before_after_{metric}")
             cobalt, amber = data.change("Cobalto", metric), data.change("Ámbar", metric)
@@ -366,7 +384,7 @@ def render_comparison(exp: Run, data: DashboardData) -> None:
         card_head("De los patrones a la evidencia",
                   "Frecuencia de cada grupo K-means · porcentajes calculados sobre 1.500 resúmenes por barra",
                   "Los perfiles simulados se comparan con los grupos solo después de agrupar.")
-        plot(charts.group_distribution(data.periods), "before_after_distribution")
+        _plot_distribution(data, "before_after_distribution")
         insight("Lectura rápida", _largest_shift(data))
         x, y = st.columns(2)
         for column, columns, title in ((x, [f"porcentaje_grupo_{i}" for i in range(3)], "Grupos detectados (%)"),
@@ -383,7 +401,7 @@ def render_comparison(exp: Run, data: DashboardData) -> None:
         kpi_grid([Kpi("Diferencia en diferencias · cuentas/min", number(data.accounts_did, 3, signed=True), "Definitivo",
                       f"Cambio Cobalto: {number(c.difference, 3, signed=True)} · Cambio Ámbar: {number(a.difference, 3, signed=True)}",
                       "(Cobalto después − antes) − (Ámbar después − antes). Comparación descriptiva del experimento.",
-                      accent="#0F172A")], columns=1)
+                      accent="#0F172A")], key="did", columns=1)
     with right, st.container(border=True, key="card_conclusion"):
         card_head("Conclusión para la defensa")
         st.write(f"**Cobalto pasa de {number(c.before, 3)} a {number(c.after, 3)} cuentas/min** "
@@ -415,11 +433,9 @@ def defense_guide_rows(exp: Run, data: DashboardData) -> list[dict[str, str]]:
     ml_ready = exp.ml_real and len(data.points) >= 300
     finished = exp.is_finished
     pending = "Disponible al completar 6.000 eventos"
-    per_gateway = data.raw.groupby("pasarela")
-    rows_by_gateway = per_gateway.size()
     morris = []
     for gateway in GATEWAYS:
-        exact = int(per_gateway.fallos.sum().get(gateway, 0))
+        exact = int(data.gateways[gateway]["fallos"])
         m = morris_metrics(exact, exp.morris.estimate(gateway))
         morris.append(f"{gateway}: {number(m['estimacion_morris'])} frente a {number(exact)} exactos "
                       f"({number(m['diferencia_con_signo'], signed=True)}; {number(m['error_relativo_porcentaje'], 2)} %)")
@@ -441,7 +457,7 @@ def defense_guide_rows(exp: Run, data: DashboardData) -> list[dict[str, str]]:
         {"Criterio (máx. 2 puntos)": "Generación y almacenamiento",
          "Requisito": "6.000 eventos consecutivos; 3.000 filas por CSV; escritura incremental",
          "Evidencia en la ejecución": f"{number(len(data.raw))} filas recibidas en dos CSV",
-         "Cifra calculada": " · ".join(f"{g}: {number(int(rows_by_gateway.get(g, 0)))} filas" for g in GATEWAYS),
+         "Cifra calculada": " · ".join(f"{g}: {number(data.gateways[g]['resumenes'])} filas" for g in GATEWAYS),
          "Vista de comprobación": "Barra de progreso", "Descarga asociada": "CSV Ámbar · CSV Cobalto" if finished else pending},
         {"Criterio (máx. 2 puntos)": "Morris y contraste exacto",
          "Requisito": "8 registros por pasarela; RNG separado; media de 2^c − 1 frente a la suma del CSV",
@@ -467,37 +483,43 @@ def defense_guide_rows(exp: Run, data: DashboardData) -> list[dict[str, str]]:
 
 
 def key_questions(data: DashboardData) -> list[tuple[str, str]]:
-    """Preguntas de la defensa; las respuestas sobre el cambio salen de las cifras de esta ejecución."""
-    pending = "Pendiente: requiere los 6.000 eventos (1.500 resúmenes por pasarela y mitad)."
-    rows = [("¿Por qué Morris y no solo el recuento?",
-             "Para estimar el volumen con ocho exponentes por pasarela y medir su error frente a la suma exacta del CSV."),
-            ("¿Hay fuga de información en el modelo?",
-             "El escalador, UMAP y K-means se ajustan con los ID 1–300; los eventos posteriores solo se transforman.")]
+    """Las dos preguntas de la defensa oral, calculadas sobre bloques completos."""
+    reach = volume = "Pendiente de completar los cuatro bloques de 1.500 resúmenes."
     if data.comparison_ready:
         c, f = data.change("Cobalto", "cuentas_medias"), data.change("Cobalto", "fallos_medios")
-        rows += [("¿Qué cambia en Cobalto?",
-                  f"Cuentas/min: {number(c.before, 2)} → {number(c.after, 2)} ({number(c.percentage, 2, signed=True)} %); "
-                  f"fallos/min: {number(f.difference, 3, signed=True)}."),
-                 ("¿Para qué sirve Ámbar?",
-                  f"Es la referencia: descontando su cambio, la diferencia en diferencias es {number(data.accounts_did, 3, signed=True)} cuentas/min.")]
-    else:
-        rows += [("¿Qué cambia en Cobalto?", pending), ("¿Para qué sirve Ámbar?", pending)]
-    return rows
+        amber = data.change("Ámbar", "cuentas_medias")
+        reach = (f"De {number(c.before, 3)} a {number(c.after, 3)} cuentas/min. "
+                 f"El cambio es {number(c.difference, 3, signed=True)} en Cobalto y {number(amber.difference, 3, signed=True)} "
+                 f"en Ámbar. La diferencia en diferencias es {number(data.accounts_did, 3, signed=True)} cuentas/min.")
+        volume = (f"Los fallos pasan de {number(f.before, 3)} a {number(f.after, 3)} por minuto "
+                  f"({number(f.difference, 3, signed=True)}). Esa variación deja oculto el aumento de cuentas afectadas.")
+    return [("¿Cuánto cambió el número medio de cuentas en Cobalto?", reach),
+            ("¿Se habría advertido el cambio mirando solo los fallos?", volume)]
+
+
+def _render_guide(exp: Run, data: DashboardData) -> None:
+    answers = "".join(f"<div><b>{escape(question)}</b><span>{escape(answer)}</span></div>"
+                      for question, answer in key_questions(data))
+    st.markdown(f'<div class="cd-qa">{answers}</div>', unsafe_allow_html=True)
+    st.caption("Cada criterio vale hasta 2 puntos. Despliega una fila para consultar el requisito, la evidencia y la descarga.")
+    criteria = []
+    for row in defense_guide_rows(exp, data):
+        detail = "".join(f"<dt>{escape(label)}</dt><dd>{escape(row[label])}</dd>"
+                         for label in ("Requisito", "Evidencia en la ejecución", "Descarga asociada"))
+        criteria.append(
+            f'<details><summary><strong>{escape(row["Criterio (máx. 2 puntos)"])}</strong>'
+            f'<span class="guide-fact">{escape(row["Cifra calculada"])}</span>'
+            f'<span class="guide-view">Ver en {escape(row["Vista de comprobación"])}</span></summary>'
+            f'<dl>{detail}</dl></details>')
+    st.markdown(f'<section class="cd-guide" aria-label="Criterios del enunciado">{"".join(criteria)}</section>',
+                unsafe_allow_html=True)
 
 
 def render_evidence(exp: Run, data: DashboardData) -> None:
-    with st.expander("Guía de defensa · los cinco criterios del enunciado"):
-        st.caption("Cifras calculadas en esta ejecución. Cada criterio vale como máximo 2 puntos; esta guía no asigna una calificación.")
-        # Tabla HTML con ajuste de línea: las cinco columnas quedan visibles sin desplazarse.
-        rows = defense_guide_rows(exp, data)
-        head = "".join(f"<th scope='col'>{escape(column)}</th>" for column in rows[0])
-        body = "".join("<tr>" + "".join(f"<th scope='row'>{escape(v)}</th>" if i == 0 else f"<td>{escape(v)}</td>"
-                                        for i, v in enumerate(row.values())) + "</tr>" for row in rows)
-        st.markdown(f'<div class="guide-wrap"><table class="guide"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>',
-                    unsafe_allow_html=True)
-        st.markdown("**Preguntas clave**")
-        st.markdown('<div class="cd-qa">' + "".join(f"<div><b>{escape(q)}</b><span>{escape(a)}</span></div>" for q, a in key_questions(data))
-                    + "</div>", unsafe_allow_html=True)
+    guide = st.expander("Guía de defensa · los cinco criterios del enunciado", key="guide_open", on_change="rerun")
+    if guide.open:
+        with guide:
+            _render_guide(exp, data)
     if exp.is_finished:
         with st.container(border=True, key="card_downloads"):
             card_head("Evidencia descargable", "Ejecución completa: 6.000 eventos, proyección y resultados exportados.",
@@ -509,7 +531,8 @@ def render_evidence(exp: Run, data: DashboardData) -> None:
                      ("Proyecciones CSV", exp.paths.results / "eventos_proyectados.csv", "text/csv")]
             with st.container(horizontal=True, gap="small", key="downloads_row"):
                 for label, path, mime in files:
-                    st.download_button(label, _download_bytes(str(path.resolve()), path.stat().st_mtime_ns, path.stat().st_size),
+                    stat = path.stat()
+                    st.download_button(label, _download_bytes(str(path.resolve()), stat.st_mtime_ns, stat.st_size),
                                        file_name=path.name, mime=mime, width="stretch", on_click="ignore", icon=":material/download:")
 
 
@@ -528,14 +551,13 @@ def render_dashboard(exp: Run) -> None:
         st.info("Primera visualización en el evento 300; después, actualizaciones en 400, 500, …, 6000.")
         return
     data = _data(exp)
-    render_overview(data)
-    means = data.raw.groupby("pasarela")[["cuentas", "fallos"]].mean()
-    st.caption("Medias de todos los minutos observados · " + " · ".join(
-        f"{gateway}: {number(means.loc[gateway, 'cuentas'], 2)} cuentas/min y {number(means.loc[gateway, 'fallos'], 2)} fallos/min"
-        for gateway in GATEWAYS))
     tabs = st.tabs(TABS, key="dashboard_view", on_change=remember_view)
     for tab, render in zip(tabs, (render_morris, render_map, render_comparison), strict=True):
         if tab.open:
             with tab:
+                render_overview(data)
                 render(exp, data)
+    st.caption("Medias de todos los minutos observados · " + " · ".join(
+        f"{gateway}: {number(g['cuentas_medias'], 2)} cuentas/min y {number(g['fallos_medios'], 2)} fallos/min"
+        for gateway, g in data.gateways.items()))
     render_evidence(exp, data)

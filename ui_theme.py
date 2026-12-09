@@ -15,10 +15,10 @@ import streamlit as st
 from bi_metrics import Kpi, number
 
 # Tokens
-CANVAS, SURFACE, LINE, GRID = "#F3F5F9", "#FFFFFF", "#E2E8F0", "#E8EDF3"
+LINE, GRID = "#E2E8F0", "#E8EDF3"
 INK, MUTED, SUBTLE = "#0F172A", "#475569", "#64748B"
 BLUE = "#2563EB"
-AMBER, AMBER_TEXT = "#D97706", "#92400E"
+AMBER = "#D97706"
 GATEWAY_COLORS = {"Ámbar": AMBER, "Cobalto": BLUE}
 # Grupos con paleta propia, distinta de las pasarelas; sus ID son arbitrarios.
 CLUSTER_COLORS = {"0": "#0D9488", "1": "#7C3AED", "2": "#DB2777"}
@@ -48,30 +48,29 @@ EMBLEM = ('<svg class="cd-emblem" viewBox="0 0 40 40" role="img" aria-label="CYB
 
 CSS = """
 <style>
-:root{--canvas:#f3f5f9;--surface:#fff;--line:#e2e8f0;--ink:#0f172a;--muted:#475569;--subtle:#64748b;--blue:#2563eb;
+:root{--surface:#fff;--inset:#f8fafc;--line:#e2e8f0;--ink:#0f172a;--muted:#475569;--subtle:#64748b;--blue:#2563eb;
 --font-num:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
 --shadow:0 1px 2px rgba(15,23,42,.05),0 4px 14px -4px rgba(15,23,42,.07);--radius:12px}
-.block-container{max-width:1480px;padding:1.6rem 2rem 3rem}
+.block-container{container:workspace / inline-size;max-width:1480px;padding:1.6rem 2rem 3rem}
 [data-testid="stHeader"]{background:transparent;height:2rem}
 [data-testid="stAppViewContainer"] [data-testid="stVerticalBlock"]{gap:1rem}
 h1,h2,h3{letter-spacing:-.02em;color:var(--ink)}
 [data-testid="stMain"] h3{font-size:1.02rem;font-weight:650;padding:0;line-height:1.4}
 [data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] p{font-size:.86rem;line-height:1.5;color:var(--muted)}
 [data-testid="stCaptionContainer"]{opacity:1}
-.num,.cd-num{font-family:var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-/* Tarjetas: contenedores con clave card_, panel_ o summary_ */
-[data-testid="stMain"] .stVerticalBlock[class*="st-key-card_"],[data-testid="stMain"] .stVerticalBlock[class*="st-key-panel_"],
-[data-testid="stMain"] .stVerticalBlock[class*="st-key-summary_"]{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+[data-testid="stMain"] .stVerticalBlock[class*="st-key-card_"]{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px}
+[data-testid="stMain"] .stVerticalBlock.st-key-card_home_hero{padding:clamp(18px,3vw,40px)}
 [data-testid="stMain"] .stVerticalBlock[class*="st-key-card_"] [data-testid="stVerticalBlock"]{gap:.75rem}
 /* Pestañas como control segmentado */
 [data-testid="stTabs"] [role="tablist"]{gap:4px;background:#e9edf3;padding:4px;border-radius:10px;border:1px solid var(--line)}
-[role="tab"]{height:40px;border-radius:7px;padding:0 18px;font-weight:600;background:transparent;flex:1;justify-content:center;color:var(--muted)}
-[role="tab"]:hover{color:var(--ink)}
-[role="tab"][aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.08),0 0 0 1px rgba(15,23,42,.04)}
-[role="tab"] .react-aria-SelectionIndicator{display:none}
-[role="tabpanel"]{padding-top:1.1rem}
+[data-testid="stTabs"] [role="tab"]{height:40px;border-radius:7px;padding:0 18px;font-weight:600;background:transparent;flex:1;justify-content:center;color:var(--muted)}
+[data-testid="stTabs"] [role="tab"]:hover{color:var(--ink)}
+[data-testid="stTabs"] [role="tab"][aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.08),0 0 0 1px rgba(15,23,42,.04)}
+[data-testid="stTabs"] [role="tab"] .react-aria-SelectionIndicator{display:none}
+[data-testid="stTabs"] [role="tabpanel"]{padding-top:.85rem}
 /* Desplegables y botones */
-[data-testid="stMain"] [data-testid="stExpander"] details{background:var(--surface);border-color:var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+[data-testid="stMain"] [data-testid="stExpander"] details{background:var(--surface);border-color:var(--line);border-radius:var(--radius)}
 [data-testid="stMain"] [data-testid="stExpander"] summary{font-weight:600}
 [data-testid="stDownloadButton"] button,[data-testid="stBaseButton-secondary"]{border-color:#cbd5e1}
 :is(button,input,[role="combobox"],[role="tab"],summary,a,.cd-help):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -114,33 +113,41 @@ h1,h2,h3{letter-spacing:-.02em;color:var(--ink)}
 .cd-marks{position:relative;height:16px;font-size:.72rem;color:var(--subtle)}
 .cd-marks span{position:absolute;top:3px;transform:translateX(-50%);white-space:nowrap}
 .cd-marks span:first-child,.cd-marks span:nth-child(2){transform:none}.cd-marks span:last-child{transform:translateX(-100%)}
-.cd-status{margin-top:6px;font-size:.84rem;color:var(--muted)}
+.cd-run-note{margin:6px 0 0!important;font-size:.84rem!important;color:var(--muted);overflow-wrap:anywhere}
 /* KPI */
-.cd-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.cd-kpis.cols-2{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}.cd-kpis.cols-1{grid-template-columns:1fr}
+.cd-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px}
+.cd-kpis.cols-4{margin:8px 0 12px}
+.cd-kpis.cols-2{grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr))}.cd-kpis.cols-1{grid-template-columns:1fr}
 .cd-kpis.cols-2 .cd-kpi,.cd-kpis.cols-1 .cd-kpi{box-shadow:none}
-.cd-kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px 15px;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
-.cd-kpi::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--accent)}
-.cd-kpi-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.cd-kpi-label{font-size:.86rem;font-weight:600;color:var(--muted);line-height:1.35}
+.cd-kpi{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:5px;min-width:0;background:var(--surface);
+border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--radius);box-shadow:var(--shadow);padding:13px 15px}
+.cd-kpi-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:start;gap:5px}
+.cd-kpi-label{display:flex;align-items:baseline;gap:3px;min-width:0;font-size:.86rem;font-weight:600;color:var(--muted);line-height:1.35}
+.cd-kpi-label .cd-help{align-self:flex-start;margin-top:-3px}
 .cd-kind{flex:none;font-size:.72rem;font-weight:600;color:#334155;background:#f1f5f9;border:1px solid var(--line);border-radius:6px;padding:2px 7px}
 .cd-kpi-value{white-space:nowrap;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:1.85rem;font-weight:600;letter-spacing:-.03em;color:var(--ink);line-height:1.1}
-.cd-delta{align-self:flex-start;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:.8rem;font-weight:600;border-radius:999px;padding:2px 9px 2px 6px}
+.cd-delta{place-self:start;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:.8rem;font-weight:600;border-radius:999px;padding:2px 9px 2px 6px}
 .cd-delta svg{width:13px;height:13px}
 .cd-delta.alert{background:#fef2f2;color:#b91c1c}.cd-delta.calm{background:#ecfdf5;color:#047857}.cd-delta.neutral{background:#f1f5f9;color:#334155}
-.cd-kpi-note{font-size:.82rem;line-height:1.45;color:var(--muted);margin-top:auto}
+.cd-kpi-note{grid-row:4;font-size:.82rem;line-height:1.45;color:var(--muted)}
+.cd-more-kpis{display:none}
 /* Ayuda contextual */
-.cd-help{display:inline-flex;vertical-align:middle;color:var(--subtle);cursor:help;position:relative;border-radius:50%}
+.cd-help{display:inline-grid;place-items:center;vertical-align:middle;width:24px;height:24px;padding:0;flex:none;
+border:0;border-radius:50%;background:transparent;color:var(--subtle);cursor:pointer}
 .cd-help svg{width:15px;height:15px}
-.cd-help:hover,.cd-help:focus-visible{color:var(--ink)}
-.cd-help::after{content:attr(data-tip);position:absolute;z-index:20;left:50%;top:calc(100% + 8px);transform:translateX(-50%);width:max-content;max-width:280px;
-background:#0f172a;color:#f8fafc;font-size:.78rem;font-weight:400;line-height:1.45;padding:8px 10px;border-radius:8px;box-shadow:0 8px 24px rgba(15,23,42,.25);opacity:0;pointer-events:none;transition:opacity .12s;white-space:normal;text-align:left}
-.cd-help:hover::after,.cd-help:focus-visible::after{opacity:1}
+.cd-help:hover,.cd-help:focus-visible{background:var(--inset);color:var(--blue)}
+.cd-tip{position:fixed;box-sizing:border-box;width:min(18rem,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;
+background:var(--ink);color:var(--surface);border:0;border-radius:8px;padding:10px 12px;
+box-shadow:0 4px 16px #0f172a33;font:400 .86rem/1.5 system-ui,sans-serif;text-align:left}
+@supports (top:anchor(bottom)){
+  .cd-tip{inset:auto;top:anchor(bottom);left:clamp(10px,calc(anchor(center) - 9rem),calc(100vw - 18rem - 10px));
+    margin:3px 0 0;position-try-fallbacks:flip-block}
+}
 /* Cabecera de tarjeta e insight */
 .cd-card-head{display:flex;flex-direction:column;gap:2px}
 .cd-card-head h3{display:flex;align-items:center;gap:6px;font-size:1rem;font-weight:650;margin:0;padding:0;color:var(--ink)}
 .cd-card-head p{margin:0;font-size:.85rem;color:var(--muted);line-height:1.45}
-.cd-section{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:.2rem 0 -.2rem}
+.cd-section{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:.35rem 0 .45rem}
 .cd-section h2{font-size:1.15rem;font-weight:650;margin:0;padding:0}
 .cd-section p{margin:2px 0 0;font-size:.88rem;color:var(--muted)}
 .cd-insight{display:flex;gap:11px;align-items:flex-start;background:#f8fafc;border:1px solid var(--line);border-left:3px solid var(--tone,#2563eb);border-radius:10px;padding:11px 14px}
@@ -149,7 +156,6 @@ background:#0f172a;color:#f8fafc;font-size:.78rem;font-weight:400;line-height:1.
 .cd-insight span{font-size:.86rem;color:var(--muted);line-height:1.5}
 .cd-insight.lead{background:#eff6ff;border-color:#dbeafe;border-left-color:#2563eb}
 .cd-swatch{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:baseline}
-.cd-chip{display:inline-flex;align-items:center;font-size:.82rem;font-weight:600;color:var(--ink);background:#f8fafc;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .cd-empty{background:var(--surface);border:1px dashed #cbd5e1;border-radius:var(--radius);padding:24px}
 .cd-empty h2{font-size:1.1rem!important;margin:0 0 6px!important;padding:0!important}.cd-empty p{color:var(--muted);max-width:72ch;margin:0 0 16px!important;font-size:.95rem!important;line-height:1.6}
 /* Grupos */
@@ -159,36 +165,75 @@ background:#0f172a;color:#f8fafc;font-size:.78rem;font-weight:400;line-height:1.
 .cd-group-value small{font-family:"Inter",sans-serif;font-size:.8rem;font-weight:500;color:var(--muted);margin-left:4px}
 .cd-group-body{font-size:.84rem;color:var(--muted);line-height:1.55}
 /* Guía de defensa */
-.guide-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
-.guide{width:100%;border-collapse:collapse;font-size:.85rem;line-height:1.45;color:var(--ink)}
-.guide th,.guide td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line);white-space:normal}
-.guide tr:last-child th,.guide tr:last-child td{border-bottom:0}
-.guide thead th{background:#f8fafc;color:var(--muted);font-weight:600;font-size:.8rem}
-.guide tbody th{font-weight:650;min-width:150px}
-.guide td.num{font-family:var(--font-num);font-size:.8rem}
-.cd-qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.cd-guide{display:grid;gap:8px;min-width:0}
+.cd-guide details{border:1px solid var(--line);border-radius:8px}
+.cd-guide summary{display:grid;grid-template-columns:1rem minmax(0,1fr) minmax(0,2fr) minmax(0,.8fr);
+align-items:baseline;gap:12px;cursor:pointer;padding:12px;font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}
+.cd-guide summary::-webkit-details-marker{display:none}
+.cd-guide summary::before{content:"";width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+.cd-guide details[open] summary::before{transform:rotate(45deg)}
+.cd-guide .guide-fact{font-weight:500;font-variant-numeric:tabular-nums}
+.cd-guide .guide-view{color:var(--muted);font-size:.82rem;font-weight:500}
+.cd-guide dl{display:grid;grid-template-columns:fit-content(10rem) 1fr;gap:6px 14px;border-top:1px solid var(--line);
+margin:0;padding:12px;color:var(--muted);font-size:.86rem}
+.cd-guide dt{font-weight:600}.cd-guide dd{margin:0}
+.cd-qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}
 .cd-qa div{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}
 .cd-qa b{display:block;font-size:.84rem;color:var(--muted);font-weight:600;margin-bottom:4px}
 .cd-qa span{font-size:.9rem;color:var(--ink);line-height:1.5}
-.cd-files{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-@media(max-width:1180px){.cd-kpis.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.block-container{padding:2.4rem .9rem 2rem}.cd-kpis.cols-4{grid-template-columns:1fr}.cd-header{padding:14px 16px}
-.cd-title h1{font-size:1.12rem!important}[role="tab"]{padding:0 3px;height:36px}[role="tab"] p{font-size:.72rem;letter-spacing:-.01em}[data-testid="stTabs"] [role="tablist"]{gap:2px;padding:3px}
-.cd-marks span:nth-child(2){display:none}.cd-kpi-value{font-size:1.6rem}
-[data-testid="stMain"] .stVerticalBlock[class*="st-key-card_"],[data-testid="stMain"] .stVerticalBlock[class*="st-key-panel_"]{padding:14px}.guide{min-width:720px}}
+/* Los umbrales usan el ancho disponible después de la barra lateral. */
+[data-testid="stMain"] :is(.st-key-morris_charts,.st-key-map_charts,.st-key-map_selection,.st-key-comparison_charts,
+.st-key-map_filters,.st-key-downloads_row){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+[data-testid="stMain"] .st-key-morris_charts{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+[data-testid="stMain"] .st-key-map_selection{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+[data-testid="stMain"] .st-key-map_filters{grid-template-columns:1fr 1fr 1.1fr 1.35fr;align-items:end}
+[data-testid="stMain"] .st-key-downloads_row{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:8px}
+.st-key-downloads_row button{height:100%;min-height:44px}
+:is(.st-key-morris_charts,.st-key-map_charts,.st-key-comparison_charts) .cd-card-head{min-height:4.2rem}
+@container workspace (max-width:799px){
+  [data-testid="stMain"] :is(.st-key-morris_charts,.st-key-map_charts,.st-key-map_selection,.st-key-comparison_charts){grid-template-columns:minmax(0,1fr)}
+  :is(.st-key-morris_charts,.st-key-map_charts,.st-key-comparison_charts) .cd-card-head{min-height:0}
+  [data-testid="stMain"] .st-key-map_filters,.cd-kpis.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container workspace (max-width:540px){
+  .cd-header{padding:12px 14px}.cd-header-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .cd-header-top>.cd-emblem,.cd-title p,.cd-marks{display:none}.cd-title{min-width:0}
+  .cd-title h1{font-size:1.02rem!important}.cd-badge{font-size:.74rem;padding:4px 7px}
+  .cd-progress{margin-top:8px}.cd-progress-row{gap:2px 8px;line-height:1.35}.cd-track{height:5px}
+  .cd-kpis{gap:8px}.cd-kpis.cols-4 .cd-kpi{padding:10px}
+  .cd-kpis.cols-4 .cd-kpi-head{grid-template-columns:minmax(0,1fr);gap:5px}
+  .cd-kpis.cols-4 .cd-kind{grid-row:1;justify-self:start}
+  .cd-more-kpis{display:flex;grid-column:1/-1;align-items:center;gap:8px;width:fit-content;min-height:32px;
+    color:var(--muted);font-size:.85rem;cursor:pointer}
+  .cd-more-kpis input{accent-color:var(--blue)}
+  .cd-more-kpis:not(:has(:checked))~.cd-kpi{display:none}
+  .cd-kpi-value{font-size:1.55rem}
+  .st-key-map_filters :is(.st-key-group_filter,.st-key-source_filter){grid-column:1/-1}
+  .cd-guide summary{grid-template-columns:1rem 1fr;gap:4px 10px}
+  .cd-guide summary>span{grid-column:2}.cd-guide dl{grid-template-columns:minmax(0,1fr);gap:2px}.cd-guide dd+dt{margin-top:6px}
+}
+@media(max-width:760px){
+  .block-container{padding:2.4rem .9rem 2rem}
+  [data-testid="stTabs"] [role="tab"]{padding:0 3px;height:38px}
+  [data-testid="stTabs"] [role="tab"] p{font-size:.75rem;letter-spacing:-.01em}
+  [data-testid="stTabs"] [role="tablist"]{gap:2px;padding:3px}
+  [data-testid="stMain"] .stVerticalBlock[class*="st-key-card_"]{padding:14px}
+}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
 """
 
 
 def apply_theme() -> None:
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.html(CSS)
 
 
-def help_icon(text: str) -> str:
-    """Ayuda contextual accesible por teclado (foco) y por puntero."""
-    tip = escape(text, quote=True)
-    return f'<span class="cd-help" tabindex="0" role="img" aria-label="Ayuda: {tip}" data-tip="{tip}">{ICONS["info"]}</span>'
+def help_icon(label: str, text: str, key: str) -> str:
+    """El navegador abre la ayuda en la capa superior y gestiona Escape y el foco."""
+    target = escape(f"help-{key}", quote=True)
+    return (f'<button type="button" class="cd-help" aria-label="Ayuda sobre {escape(label, quote=True)}" '
+            f'popovertarget="{target}" aria-describedby="{target}">{ICONS["info"]}</button>'
+            f'<span popover="auto" role="tooltip" class="cd-tip" id="{target}">{escape(text)}</span>')
 
 
 def sidebar_brand() -> None:
@@ -196,12 +241,13 @@ def sidebar_brand() -> None:
                 unsafe_allow_html=True)
 
 
-def app_header(*, status: str, tone: str, events: int, total: int, detail: str, meta: str) -> None:
+def app_header(*, status: str, tone: str, events: int, total: int, detail: str, meta: str, note: str = "") -> None:
     """Cabecera unificada: identidad, estado de la sesión y progreso del flujo."""
     icon = {"live": "live", "done": "check", "paused": "pause", "error": "alert", "review": "check"}[tone]
     share = 0 if total == 0 else max(0.0, min(1.0, events/total))
     marks = "".join(f'<span style="left:{100*m/total:.4f}%">{escape(label)}</span>'
                     for m, label in ((0, "0"), (300, "300 · ajuste"), (3000, "3.000 · mitad"), (6000, "6.000")))
+    note_html = f'<p class="cd-run-note">{escape(note)}</p>' if note else ""
     st.markdown(
         f'<header class="cd-header"><div class="cd-header-top">{EMBLEM}'
         f'<div class="cd-title"><h1>Observatorio de autenticación</h1>'
@@ -210,20 +256,24 @@ def app_header(*, status: str, tone: str, events: int, total: int, detail: str, 
         f'<div class="cd-progress"><div class="cd-progress-row"><span>Evento <strong class="num">{number(events)}</strong>'
         f' de <span class="num">{number(total)}</span> · {escape(meta)}</span><span>{escape(detail)}</span></div>'
         f'<div class="cd-track" role="progressbar" aria-label="Eventos procesados" aria-valuemin="0" aria-valuemax="{total}" aria-valuenow="{events}">'
-        f'<div class="cd-fill" style="width:{100*share:.3f}%"></div></div><div class="cd-marks" aria-hidden="true">{marks}</div></div></header>',
+        f'<div class="cd-fill" style="width:{100*share:.3f}%"></div></div><div class="cd-marks" aria-hidden="true">{marks}</div></div>{note_html}</header>',
         unsafe_allow_html=True)
 
 
-def kpi_grid(cards: Iterable[Kpi], *, columns: int = 4) -> None:
+def kpi_grid(cards: Iterable[Kpi], *, key: str, columns: int = 4, compact_overview: bool = False) -> None:
     items = []
-    for card in cards:
+    for index, card in enumerate(cards):
+        card_id = escape(f"kpi-{key}-{index}", quote=True)
+        if compact_overview and index == 2:
+            items.append(f'<label class="cd-more-kpis"><input type="checkbox" '
+                         f'aria-controls="{card_id} kpi-{escape(key, quote=True)}-3">Mostrar indicadores de contexto</label>')
         delta = ""
         if card.delta:
             delta = f'<span class="cd-delta {card.tone}">{ICONS[card.trend]}{escape(card.delta)}</span>'
-        helper = help_icon(card.help) if card.help else ""
+        helper = help_icon(card.label, card.help, f"{key}-{index}") if card.help else ""
         items.append(
-            f'<article class="cd-kpi" style="--accent:{card.accent}" data-kpi="{escape(card.label, quote=True)}">'
-            f'<div class="cd-kpi-head"><span class="cd-kpi-label">{escape(card.label)} {helper}</span>'
+            f'<article class="cd-kpi" id="{card_id}" style="--accent:{card.accent}" data-kpi="{escape(card.label, quote=True)}">'
+            f'<div class="cd-kpi-head"><span class="cd-kpi-label"><span>{escape(card.label)}</span>{helper}</span>'
             f'<span class="cd-kind">{escape(card.kind)}</span></div>'
             f'<div class="cd-kpi-value">{escape(card.value)}</div>{delta}'
             f'<div class="cd-kpi-note">{escape(card.note)}</div></article>')
@@ -231,7 +281,7 @@ def kpi_grid(cards: Iterable[Kpi], *, columns: int = 4) -> None:
 
 
 def card_head(title: str, subtitle: str = "", help_text: str = "") -> None:
-    helper = help_icon(help_text) if help_text else ""
+    helper = help_icon(title, help_text, "head-" + "-".join(title.split())) if help_text else ""
     sub = f"<p>{escape(subtitle)}</p>" if subtitle else ""
     st.markdown(f'<div class="cd-card-head"><h3>{escape(title)} {helper}</h3>{sub}</div>', unsafe_allow_html=True)
 
