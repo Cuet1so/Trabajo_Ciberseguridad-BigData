@@ -145,6 +145,7 @@ background:var(--field-bg);border-color:var(--line-strong);transition:border-col
 [data-baseweb="popover"] [role="listbox"]{background:var(--surface-2);border:1px solid var(--line-strong)}
 [data-testid="stSlider"] [role="slider"]{box-shadow:0 0 0 4px rgba(56,189,248,.18)}
 [data-testid="stSliderTickBar"],[data-testid="stSliderThumbValue"]{font-family:var(--font-num);white-space:nowrap}
+[data-testid="stSliderThumbValue"]{width:max-content}[data-testid="stSliderThumbValue"] *{white-space:nowrap;word-break:normal;overflow-wrap:normal}
 [data-testid="stRadio"] label p{color:var(--text)}
 [data-testid="stAlert"]{border-radius:var(--radius-sm)}
 :is(button,input,[role="combobox"],[role="tab"],[role="slider"],summary,a,.cd-help):focus-visible{outline:2px solid var(--brand-hi);outline-offset:2px}
@@ -165,7 +166,13 @@ background:var(--field-bg);border-color:var(--line-strong);transition:border-col
 .cd-side-brand span{font-size:.78rem;color:var(--muted)}
 /* Los encabezados HTML propios no llevan el enlace ancla de Streamlit */
 :is(.cd-header,.cd-section,.cd-arch,.cd-card-head,.hm-hero,.hm-bento) [data-testid="stHeaderActionElements"]{display:none}
-/* Cabecera de telemetría */
+/* Rerun sin parpadeo: Streamlit no atenúa ni oculta lo ya dibujado mientras llega el siguiente lote. */
+[data-stale="true"]{opacity:1!important;transition:none!important;filter:none!important}
+/* El aviso del lote en curso flota en una esquina y no desplaza el panel. */
+[data-testid="stMain"] [data-testid="stElementContainer"]:has([data-testid="stSpinner"]){position:absolute;width:0;height:0}
+[data-testid="stMain"] [data-testid="stSpinner"]{position:fixed;right:20px;bottom:20px;z-index:1000;width:max-content;max-width:min(26rem,calc(100vw - 40px));
+background:var(--surface-3);border:1px solid var(--line-strong);border-radius:10px;padding:10px 14px;box-shadow:0 14px 32px -10px rgba(0,0,0,.85)}
+/* Cabecera de telemetría: sin animación de entrada; solo cambian sus valores. */
 .cd-header{position:relative;overflow:hidden;background:radial-gradient(520px 180px at 0% 0%,rgba(56,189,248,.13),transparent 72%),
 radial-gradient(420px 160px at 100% 0%,rgba(245,158,11,.06),transparent 70%),var(--surface);
 border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 22px 14px}

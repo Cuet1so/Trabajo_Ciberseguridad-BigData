@@ -30,6 +30,12 @@ margin:8px 0 18px!important;padding:0!important;max-width:16ch;text-wrap:balance
 .hm-hero h1 .a{font-weight:500;color:var(--slate-300)}
 .hm-hero h1 .b{font-weight:800}
 .hm-lead{font-size:1.02rem!important;line-height:1.6;color:var(--muted)!important;max-width:54ch;margin:0!important}
+.hm-brief{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,.9fr) minmax(0,1.5fr);gap:14px 26px;
+margin:8px 0 0;padding-top:18px;border-top:1px solid var(--line)}
+.hm-brief div{min-width:0}
+.hm-brief dt{display:flex;align-items:center;gap:8px;font-size:.84rem;font-weight:700;color:var(--sky-300);margin-bottom:5px}
+.hm-brief dt::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--sky-400);flex:none}
+.hm-brief dd{margin:0;font-size:.86rem;line-height:1.55;color:var(--slate-300);text-wrap:pretty}
 .st-key-card_home_hero .st-key-home_actions{gap:10px;margin-top:10px}
 .st-key-home_actions button{min-height:46px;padding:0 20px}
 .hm-figure{margin:0;background:linear-gradient(180deg,rgba(10,16,29,.9),rgba(10,16,29,.6));border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 12px}
@@ -66,12 +72,13 @@ padding:6px 10px;font:500 .8rem/1 var(--font-num);color:var(--slate-300)}
 .hm-list li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--sky-400);margin-top:.55em}
 .hm-note{font-size:.86rem!important;color:var(--muted)!important;line-height:1.6;margin:0!important;max-width:34rem}
 @container workspace (max-width:1000px){
+  .hm-brief{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hm-bento{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"s s" "m u" "k k" "r r"}
   .hm-ref dl{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}
 }
 @container workspace (max-width:600px){
   .hm-bento{grid-template-columns:minmax(0,1fr);grid-template-areas:"s" "m" "u" "k" "r"}
-  .hm-foot{grid-template-columns:minmax(0,1fr)}
+  .hm-foot,.hm-brief{grid-template-columns:minmax(0,1fr)}
   .hm-badge{white-space:normal}
 }
 </style>"""
@@ -151,6 +158,22 @@ STEPS = (
 )
 
 
+# Qué es, por qué, para qué y qué hace: una línea de lectura bajo el hero.
+BRIEF_ITEMS = (
+    ("Qué es", "Un observatorio interactivo de ciberseguridad en tiempo real que vigila dos pasarelas de "
+               "autenticación: Ámbar y Cobalto."),
+    ("Por qué", "Un ataque distribuido puede mantener intacto el volumen total de intentos fallidos mientras "
+                "multiplica las cuentas afectadas; si solo se vigilan los fallos, pasa inadvertido."),
+    ("Para qué", "Para detectar a tiempo ese cambio de alcance y evaluar en streaming algoritmos de bajo coste "
+                 "frente al recuento exacto."),
+    ("Qué hace", "Simula 6.000 resúmenes consecutivos, uno por minuto y pasarela; estima los fallos con contadores "
+                 "de Morris frente a los CSV exactos; proyecta y agrupa el tráfico con UMAP 2D y K-means, ajustados "
+                 "solo con los 300 primeros eventos, y compara el antes y el después entre pasarelas."),
+)
+BRIEF = ('<dl class="hm-brief" aria-label="Qué es, por qué, para qué y qué hace">'
+         + "".join(f"<div><dt>{term}</dt><dd>{text}</dd></div>" for term, text in BRIEF_ITEMS) + "</dl>")
+
+
 def _bento(preview: list[tuple[str, str]]) -> str:
     tiles = "".join(
         f'<article class="hm-tile {area}" style="--c:{color}"><div class="hm-th"><i aria-hidden="true"></i><h3>{title}</h3></div>'
@@ -180,8 +203,8 @@ def render_home() -> None:
             st.markdown(
                 '<header class="hm-hero"><h1><span class="a">Los fallos cuentan una parte.</span> '
                 '<span class="b">Las cuentas revelan el cambio.</span></h1>'
-                '<p class="hm-lead">Ámbar y Cobalto envían un resumen por minuto. Sigue la simulación en directo '
-                'o explora cómo cambió el número de cuentas afectadas en la ejecución de referencia.</p></header>',
+                '<p class="hm-lead">Sigue la simulación en directo o explora cómo cambió el número de cuentas '
+                'afectadas en la ejecución de referencia.</p></header>',
                 unsafe_allow_html=True)
             with st.container(horizontal=True, key="home_actions"):
                 st.button("Continuar simulación" if "experiment" in st.session_state else "Nueva simulación",
@@ -191,6 +214,7 @@ def render_home() -> None:
             f'<figure class="hm-figure">{_scope_figure()}<figcaption>En el ejemplo del enunciado, '
             '40 intentos fallidos afectan primero a 2 cuentas y después a 25.</figcaption></figure>',
             unsafe_allow_html=True)
+        st.markdown(BRIEF, unsafe_allow_html=True)
 
     st.markdown(_bento(reference_preview()), unsafe_allow_html=True)
 

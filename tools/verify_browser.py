@@ -98,6 +98,31 @@ def choose_source(page: Page, option: str) -> None:
     raise AssertionError(f"No se pudo elegir el origen {option!r}")
 
 
+HEADER_MONITOR = """() => {
+    // Cuenta cada fotograma en que la cabecera falta, está oculta o atenuada durante la simulación.
+    const stats = window.__cdHeader = {frames: 0, missing: 0, dimmed: 0};
+    const visible = header => {
+        let opacity = 1;
+        for (let e = header; e && e !== document.body; e = e.parentElement) {
+            const style = getComputedStyle(e);
+            if (style.display === "none" || style.visibility === "hidden") return 0;
+            opacity *= parseFloat(style.opacity);
+        }
+        return header.getBoundingClientRect().height > 0 ? opacity : 0;
+    };
+    const tick = () => {
+        if (!stats.stopped) {
+            stats.frames += 1;
+            const header = document.querySelector('[data-testid="stMain"] .cd-header');
+            if (!header) stats.missing += 1;
+            else if (visible(header) < 0.99) stats.dimmed += 1;
+            requestAnimationFrame(tick);
+        }
+    };
+    requestAnimationFrame(tick);
+}"""
+
+
 def wait_for_map(page: Page, count: int, x_range: list[float] | None = None) -> None:
     """Espera el render de Plotly que corresponde a la selección y al encuadre."""
     page.wait_for_function("""([count, bounds]) => {
@@ -350,6 +375,8 @@ def main() -> None:
             # Da tiempo para pausar en el primer punto de actualización oficial.
             page.get_by_role("slider").press("End")
             expect(page.get_by_role("slider")).to_have_value("5")
+            expect(page.locator('[data-testid="stMain"] .cd-header')).to_contain_text("Sin iniciar")
+            page.evaluate(HEADER_MONITOR)
             page.get_by_role("button", name="Iniciar simulación", exact=True).click()
             expect(page.get_by_text("Último ID: 300", exact=False)).to_be_visible(timeout=60000)
             page.get_by_role("button", name="Pausar", exact=True).click()
@@ -383,6 +410,9 @@ def main() -> None:
                 print(page.locator("body").inner_text()[:3000], flush=True)
                 raise
             expect(page.get_by_text("97.440", exact=True)).to_be_visible()
+            header_stats = page.evaluate("() => { window.__cdHeader.stopped = true; return window.__cdHeader; }")
+            assert header_stats["frames"] > 0 and header_stats["missing"] == 0 and header_stats["dimmed"] == 0, header_stats
+            evidence["cabecera_estable"] = header_stats
             evidence["simulacion"] = "Generación real desde 1 hasta 6000, primera vista 300, pausa, rerun, lote 400, reanudación y fin"
             evidence["ruta_simulacion"] = page.get_by_text("Ejecución local:", exact=False).inner_text()
             page.get_by_role("tab", name="Mapa UMAP y grupos").click()

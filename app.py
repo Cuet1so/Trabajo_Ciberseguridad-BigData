@@ -63,9 +63,6 @@ if home_tab.open:
 st.session_state.setdefault("dashboard_view", st.session_state.get("last_dashboard_view", "Fallos y Morris"))
 
 with simulation_tab:
-    # La cabecera se rellena al final: así muestra el evento ya procesado en este rerun.
-    header_slot = st.empty()
-
 
     @serialized_ui_operation
     def start() -> None:
@@ -89,6 +86,24 @@ with simulation_tab:
         st.session_state.first_batch_requested = True
         clock.resume(monotonic(), immediate=True)
         st.session_state.confirm_reset = False
+
+
+    def toggle_playback() -> None:
+        # Sentencia if, no expresión: la «magia» de Streamlit escribiría su resultado (None) en el panel.
+        if clock.playing:
+            clock.pause()
+        else:
+            clock.resume(monotonic())
+
+
+    def step_batch() -> None:
+        # Como retrollamada, el lote se procesa antes del script: la cabecera ya muestra el nuevo evento.
+        run = st.session_state.get("experiment")
+        try:
+            with UI_LOCK:
+                run.step()
+        except Exception as exc:
+            st.session_state.step_error = str(exc)
 
 
     with st.sidebar:
@@ -148,6 +163,47 @@ with simulation_tab:
         st.caption("Simulación académica. Los patrones y las alertas requieren contexto adicional para investigar un incidente real.")
 
 
+    def show_header(status: str, tone: str, run=None, line: str = "") -> None:
+        events = 0 if run is None else run.event_count
+        detail = header_detail(run) if run is not None else "Sin eventos recibidos"
+        app_header(status=status, tone=tone, events=events, total=6000, detail=detail,
+                   meta=f"minuto simulado {number(events//2)}", note=line)
+
+    @serialized_ui_operation
+    def render_header() -> None:
+        """Estado de la sesión en la cabecera; se dibuja siempre en la misma posición."""
+        if mode == "Revisión":
+            run = st.session_state.get("reviewed")
+            if run is None:
+                show_header("Revisión sin cargar", "paused")
+                return
+            source = "Ejecución de referencia incluida" if Path(run.output_dir).resolve() == Path(".").resolve() else str(run.output_dir)
+            show_header("Integridad verificada", "review", run, f"Revisión · {source}")
+            return
+        run = st.session_state.get("experiment")
+        if run is None:
+            show_header("Sin iniciar", "paused", None, "Estado: sin iniciar · pulsa Iniciar simulación para generar el evento 1.")
+        elif run.failed:
+            show_header("Error de procesamiento", "error", run)
+        else:
+            if run.is_finished:
+                badge, tone = "Finalizada", "done"
+                status = "Finalizada · 6.000 eventos procesados; resultados exportados y sellados en la carpeta de la ejecución."
+            elif clock.playing:
+                badge, tone = "En marcha", "live"
+                status = (f"En marcha · siguiente lote cada {number(clock.interval, 1)} s. "
+                          "Navegar o filtrar no genera eventos.")
+            else:
+                badge, tone = "En pausa", "paused"
+                status = f"En pausa en el evento {number(run.event_count)} · pulsa Reanudar o Siguiente lote para continuar."
+            show_header(badge, tone, run, f"Estado: {status}")
+
+    # La cabecera no usa st.empty(): cada rerun actualiza sus valores en el mismo elemento,
+    # sin vaciarla mientras el lote en curso termina.
+    if st.session_state.get("speed", clock.interval) != clock.interval:
+        clock.set_interval(st.session_state.speed, monotonic())
+    render_header()
+
     if mode == "Simulación":
         with st.container(border=True, key="card_controls"):
             exp = st.session_state.get("experiment")
@@ -155,14 +211,12 @@ with simulation_tab:
             if exp is None:
                 primary.button("Iniciar simulación", on_click=start, key="start", type="primary", width="stretch")
             else:
-                if primary.button("Pausar" if clock.playing else "Reanudar", disabled=exp.is_finished or exp.failed, key="play", type="primary", width="stretch"):
-                    clock.pause() if clock.playing else clock.resume(monotonic())
-                if secondary.button("Siguiente lote", disabled=clock.playing or exp.is_finished or exp.failed, key="step", width="stretch"):
-                    try:
-                        with UI_LOCK:
-                            exp.step()
-                    except Exception as exc:
-                        st.error(f"Error al procesar: {exc}")
+                primary.button("Pausar" if clock.playing else "Reanudar", disabled=exp.is_finished or exp.failed, key="play",
+                               type="primary", width="stretch", on_click=toggle_playback)
+                secondary.button("Siguiente lote", disabled=clock.playing or exp.is_finished or exp.failed, key="step",
+                                 width="stretch", on_click=step_batch)
+                if "step_error" in st.session_state:
+                    st.error(f"Error al procesar: {st.session_state.pop('step_error')}")
             interval = speed.select_slider("Segundos entre actualizaciones", options=[.1, .3, .6, 1.0, 2.0, 5.0], value=.6, key="speed", persist_state="session", on_change="rerun",
                                          format_func=lambda seconds: f"{number(seconds, 1)} s")
             if interval != clock.interval:
@@ -209,13 +263,6 @@ with simulation_tab:
     if mode == "Simulación" and not (current_run is not None and (current_run.is_finished or current_run.failed)):
         install_playback_timer()
 
-    def header(status: str, tone: str, run=None, line: str = "") -> None:
-        events = 0 if run is None else run.event_count
-        detail = header_detail(run) if run is not None else "Sin eventos recibidos"
-        with header_slot.container():
-            app_header(status=status, tone=tone, events=events, total=6000, detail=detail,
-                       meta=f"minuto simulado {number(events//2)}", note=line)
-
     @serialized_ui_operation
     def live() -> None:
         if mode == "Revisión":
@@ -223,17 +270,13 @@ with simulation_tab:
                 st.error(f"No se puede revisar: {st.session_state.review_error}. Selecciona una ejecución completa o corrige la ruta y pulsa Cargar ejecución.")
             run = st.session_state.get("reviewed")
             if run is None:
-                header("Revisión sin cargar", "paused")
                 st.info("Carga una ejecución terminada desde la barra lateral. La ejecución de referencia está en la carpeta «.».")
                 return
-            source = "Ejecución de referencia incluida" if Path(run.output_dir).resolve() == Path(".").resolve() else str(run.output_dir)
-            header("Integridad verificada", "review", run, f"Revisión · {source}")
         else:
             if "start_error" in st.session_state:
                 st.error(st.session_state.start_error)
             run = st.session_state.get("experiment")
             if run is None:
-                header("Sin iniciar", "paused", None, "Estado: sin iniciar · pulsa Iniciar simulación para generar el evento 1.")
                 st.markdown(PIPELINE_PREVIEW, unsafe_allow_html=True)
                 # «Iniciar simulación» está en la barra de control, justo encima de esta vista previa.
                 with st.container(horizontal=True, vertical_alignment="center", key="empty_actions"):
@@ -243,24 +286,12 @@ with simulation_tab:
                 return
             if run.failed:
                 clock.pause()
-                header("Error de procesamiento", "error", run)
                 st.error("Ejecución incompleta por un error de procesamiento. Los archivos recibidos se conservan; "
                          "utiliza el reinicio confirmado para comenzar otra ejecución.")
                 st.caption(f"{number(run.event_count)} eventos recibidos antes del error")
                 return
             if "processing_error" in st.session_state:
                 st.error(f"La ejecución se ha detenido: {st.session_state.processing_error}")
-            if run.is_finished:
-                badge, tone = "Finalizada", "done"
-                status = "Finalizada · 6.000 eventos procesados; resultados exportados y sellados en la carpeta de la ejecución."
-            elif clock.playing:
-                badge, tone = "En marcha", "live"
-                status = (f"En marcha · siguiente lote cada {number(clock.interval, 1)} s. "
-                          "Navegar o filtrar no genera eventos.")
-            else:
-                badge, tone = "En pausa", "paused"
-                status = f"En pausa en el evento {number(run.event_count)} · pulsa Reanudar o Siguiente lote para continuar."
-            header(badge, tone, run, f"Estado: {status}")
         render_dashboard(run)
 
 

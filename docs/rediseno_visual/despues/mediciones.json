@@ -2,8 +2,8 @@
   {
     "ancho": 1440,
     "alto": 900,
-    "cta_simulacion_y": 541,
-    "cta_revision_y": 541,
+    "cta_simulacion_y": 528,
+    "cta_revision_y": 528,
     "pestanas_y": 272,
     "grafica_volumen_y": 1004,
     "mapa_y": 1011,
@@ -68,8 +68,8 @@
   {
     "ancho": 390,
     "alto": 844,
-    "cta_simulacion_y": 532,
-    "cta_revision_y": 588,
+    "cta_simulacion_y": 480,
+    "cta_revision_y": 536,
     "pestanas_y": 271,
     "grafica_volumen_y": 1527,
     "mapa_y": 1404,
