@@ -261,7 +261,10 @@ with simulation_tab:
     # Una ejecución terminada o fallida no necesita temporizador: sin el fragmento, ninguna
     # recarga periódica pendiente puede retirar del navegador las pestañas del último rerun.
     if mode == "Simulación" and not (current_run is not None and (current_run.is_finished or current_run.failed)):
-        install_playback_timer()
+        # Contenedor propio: el fragmento no dibuja nada en el rerun completo, y sin él compartiría
+        # posición con las pestañas del panel; al terminar cada lote, Streamlit vaciaría ese hueco.
+        with st.container(key="playback_timer"):
+            install_playback_timer()
 
     @serialized_ui_operation
     def live() -> None:

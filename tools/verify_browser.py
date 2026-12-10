@@ -100,7 +100,8 @@ def choose_source(page: Page, option: str) -> None:
 
 HEADER_MONITOR = """() => {
     // Cuenta cada fotograma en que la cabecera falta, está oculta o atenuada durante la simulación.
-    const stats = window.__cdHeader = {frames: 0, missing: 0, dimmed: 0};
+    // El panel (pestañas con sus KPI) se vigila igual desde su primera aparición en el evento 300.
+    const stats = window.__cdHeader = {frames: 0, missing: 0, dimmed: 0, panel_frames: 0, panel_missing: 0, panel_dimmed: 0};
     const visible = header => {
         let opacity = 1;
         for (let e = header; e && e !== document.body; e = e.parentElement) {
@@ -116,6 +117,13 @@ HEADER_MONITOR = """() => {
             const header = document.querySelector('[data-testid="stMain"] .cd-header');
             if (!header) stats.missing += 1;
             else if (visible(header) < 0.99) stats.dimmed += 1;
+            const panel = document.querySelector('[data-testid="stMain"] .st-key-dashboard_view');
+            if (panel) stats.panel_seen = true;
+            if (stats.panel_seen) {
+                stats.panel_frames += 1;
+                if (!panel || !panel.querySelector(".cd-kpi-value")) stats.panel_missing += 1;
+                else if (visible(panel) < 0.99) stats.panel_dimmed += 1;
+            }
             requestAnimationFrame(tick);
         }
     };
@@ -209,8 +217,10 @@ def measure_reference(browser: Browser, url: str, width: int, height: int, error
             bounds = [table.bounding_box() for table in evidence_tables.all()]
             assert all(a["y"] + a["height"] <= b["y"] for a, b in zip(bounds, bounds[1:])), bounds
         profile_scroll = evidence_tables.nth(1).evaluate("e => e.scrollWidth - e.clientWidth")
+        contrast_scroll = evidence_tables.nth(2).evaluate("e => e.scrollWidth - e.clientWidth")
         if width >= 1024:
             assert profile_scroll <= 1, (width, profile_scroll)
+            assert contrast_scroll <= 1, (width, contrast_scroll)
         page.get_by_text("Guía de defensa · los cinco criterios del enunciado", exact=True).click()
         guide = page.locator(".cd-guide")
         expect(guide.locator("summary")).to_have_count(5)
@@ -223,7 +233,8 @@ def measure_reference(browser: Browser, url: str, width: int, height: int, error
                 "pestanas_y": tabs_y, "grafica_volumen_y": volume_y, "mapa_y": map_y,
                 "eje_error_px": error_axis, "eje_matriz_px": heat_width, "guia_px": guide_size,
                 "kpi": kpis, "ayudas_visibles_px": [t["width"] for t in tips],
-                "distancia_ayudas_px": [round(t["gap"], 2) for t in tips], "scroll_perfiles_px": profile_scroll}
+                "distancia_ayudas_px": [round(t["gap"], 2) for t in tips], "scroll_perfiles_px": profile_scroll,
+                "scroll_contraste_px": contrast_scroll}
     finally:
         page.close()
 
@@ -412,7 +423,9 @@ def main() -> None:
             expect(page.get_by_text("97.440", exact=True)).to_be_visible()
             header_stats = page.evaluate("() => { window.__cdHeader.stopped = true; return window.__cdHeader; }")
             assert header_stats["frames"] > 0 and header_stats["missing"] == 0 and header_stats["dimmed"] == 0, header_stats
-            evidence["cabecera_estable"] = header_stats
+            assert header_stats["panel_frames"] > 0 and header_stats["panel_missing"] == 0 and header_stats["panel_dimmed"] == 0, header_stats
+            evidence["cabecera_estable"] = {k: header_stats[k] for k in ("frames", "missing", "dimmed")}
+            evidence["panel_estable"] = {k.removeprefix("panel_"): header_stats[k] for k in ("panel_frames", "panel_missing", "panel_dimmed")}
             evidence["simulacion"] = "Generación real desde 1 hasta 6000, primera vista 300, pausa, rerun, lote 400, reanudación y fin"
             evidence["ruta_simulacion"] = page.get_by_text("Ejecución local:", exact=False).inner_text()
             page.get_by_role("tab", name="Mapa UMAP y grupos").click()

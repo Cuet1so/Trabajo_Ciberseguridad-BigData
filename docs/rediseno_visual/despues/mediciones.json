@@ -2,8 +2,8 @@
   {
     "ancho": 1440,
     "alto": 900,
-    "cta_simulacion_y": 528,
-    "cta_revision_y": 528,
+    "cta_simulacion_y": 502,
+    "cta_revision_y": 502,
     "pestanas_y": 272,
     "grafica_volumen_y": 1004,
     "mapa_y": 1011,
@@ -30,7 +30,8 @@
       4,
       4
     ],
-    "scroll_perfiles_px": 0
+    "scroll_perfiles_px": 0,
+    "scroll_contraste_px": 0
   },
   {
     "ancho": 1024,
@@ -63,7 +64,8 @@
       4,
       4
     ],
-    "scroll_perfiles_px": 0
+    "scroll_perfiles_px": 0,
+    "scroll_contraste_px": 0
   },
   {
     "ancho": 390,
@@ -96,6 +98,7 @@
       4,
       4
     ],
-    "scroll_perfiles_px": 238
+    "scroll_perfiles_px": 233,
+    "scroll_contraste_px": 69
   }
 ]

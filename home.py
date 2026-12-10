@@ -39,7 +39,19 @@ margin:8px 0 0;padding-top:18px;border-top:1px solid var(--line)}
 .st-key-card_home_hero .st-key-home_actions{gap:10px;margin-top:10px}
 .st-key-home_actions button{min-height:46px;padding:0 20px}
 .hm-figure{margin:0;background:linear-gradient(180deg,rgba(10,16,29,.9),rgba(10,16,29,.6));border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 12px}
+.hm-net{display:grid;gap:12px}
+.hm-day{background:rgba(148,163,184,.035);border:1px solid rgba(148,163,184,.14);border-radius:10px;padding:12px 14px 6px}
+.hm-day-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px 12px;flex-wrap:wrap}
+.hm-day-head b{font-size:.875rem;font-weight:700;color:var(--ink)}
+.hm-day-head span{font:500 .8rem/1.3 var(--font-num);color:var(--muted);white-space:nowrap}
+.hm-day-head em{font-style:normal;font-weight:650;color:var(--sky-300)}
 .hm-figure svg{width:100%;height:auto;display:block}
+.hm-legend{list-style:none;margin:12px 0 0;padding:0 2px;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.8rem;color:var(--muted)}
+[data-testid="stMarkdownContainer"] .hm-legend li{display:inline-flex;align-items:center;gap:7px;margin:0;padding:0;font-size:.8rem;line-height:1.4;color:var(--muted)}
+.hm-legend i{flex:none;display:inline-block}
+.hm-legend .sq{width:8px;height:8px;border-radius:2px;background:#64748B}
+.hm-legend .dot{width:9px;height:9px;border-radius:50%;background:#3B82F6;box-shadow:0 0 0 1px #7DD3FC}
+.hm-legend .ln{width:22px;height:2px;border-radius:1px;background:rgba(56,189,248,.8)}
 .hm-figure figcaption{font-size:.82rem;color:var(--muted);margin-top:8px;line-height:1.45}
 .hm-bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"s s m r" "u k k r";gap:14px}
 .hm-tile{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;background:var(--surface);border:1px solid var(--line);
@@ -85,38 +97,38 @@ padding:6px 10px;font:500 .8rem/1 var(--font-num);color:var(--slate-300)}
 
 
 def _scope_figure() -> str:
-    """Ejemplo del enunciado como red: 40 fallos sobre 2 cuentas frente a 40 fallos sobre 25 cuentas."""
+    """Ejemplo del enunciado como red: 40 fallos sobre 2 cuentas frente a 40 fallos sobre 25 cuentas.
+
+    Títulos, cifras y leyenda son HTML (12–14 px en cualquier ancho); el SVG solo dibuja la red.
+    """
     panels = []
     for index, (day, accounts) in enumerate((("Día 1", 2), ("Día 2", 25))):
-        top = 8 + index*120
-        cells = "".join(f'<rect x="{18 + (i % 10)*11}" y="{top + 40 + (i//10)*11}" width="7" height="7" rx="1.5" fill="#64748B"/>'
+        cells = "".join(f'<rect x="{18 + (i % 10)*11}" y="{40 + (i//10)*11}" width="7" height="7" rx="1.5" fill="#64748B"/>'
                         for i in range(40))
-        hub = (150, top + 61)
+        hub = (150, 61)
         if accounts == 2:
-            targets = [(330, top + 47), (330, top + 79)]
+            targets = [(330, 47), (330, 79)]
             nodes = "".join(f'<circle cx="{x}" cy="{y}" r="14" fill="none" stroke="#38BDF8" stroke-opacity=".28"/>'
                             f'<circle cx="{x}" cy="{y}" r="8.5" fill="#3B82F6" stroke="#7DD3FC" stroke-width="1.4"/>' for x, y in targets)
         else:
-            targets = [(296 + (i % 5)*20, top + 39 + (i//5)*11) for i in range(25)]
+            targets = [(296 + (i % 5)*20, 39 + (i//5)*11) for i in range(25)]
             nodes = "".join(f'<circle cx="{x}" cy="{y}" r="4" fill="#3B82F6" stroke="#7DD3FC" stroke-width="1"/>' for x, y in targets)
+        gradient = f"hm-link-{index}"
         links = "".join(f'<path d="M{hub[0]} {hub[1]} C {hub[0] + 70} {hub[1]}, {x - 70} {y}, {x - 6} {y}" fill="none" '
-                        f'stroke="url(#hm-link)" stroke-width="1.1"/>' for x, y in targets)
+                        f'stroke="url(#{gradient})" stroke-width="1.1"/>' for x, y in targets)
+        defs = (f'<defs><linearGradient id="{gradient}" x1="0" x2="1" y1="0" y2="0">'
+                '<stop offset="0" stop-color="#64748B" stop-opacity=".5"/><stop offset="1" stop-color="#38BDF8" stop-opacity=".85"/></linearGradient></defs>')
         panels.append(
-            f'<rect x="4" y="{top}" width="412" height="106" rx="10" fill="rgba(148,163,184,.035)" stroke="rgba(148,163,184,.14)"/>'
-            f'<text x="18" y="{top + 24}" font-size="12.5" font-weight="700" fill="#F8FAFC">{day}</text>'
-            f'<text x="402" y="{top + 24}" text-anchor="end" font-size="11.5" font-family="JetBrains Mono, monospace" fill="#94A3B8">'
-            f'40 fallos → <tspan fill="#7DD3FC" font-weight="600">{accounts}</tspan> cuentas</text>'
-            f'{cells}<path d="M128 {hub[1]} H{hub[0]}" stroke="#64748B" stroke-width="1.2"/>'
-            f'<circle cx="{hub[0]}" cy="{hub[1]}" r="3.2" fill="#94A3B8"/>{links}{nodes}')
-    legend = ('<rect x="18" y="252" width="7" height="7" rx="1.5" fill="#64748B"/><text x="31" y="259" font-size="11.5" fill="#94A3B8">intento fallido</text>'
-              '<circle cx="140" cy="255.5" r="4" fill="#3B82F6" stroke="#7DD3FC"/><text x="151" y="259" font-size="11.5" fill="#94A3B8">cuenta afectada</text>'
-              '<line x1="268" y1="255.5" x2="292" y2="255.5" stroke="#38BDF8" stroke-opacity=".8" stroke-width="1.6"/>'
-              '<text x="299" y="259" font-size="11.5" fill="#94A3B8">conexión</text>')
-    defs = ('<defs><linearGradient id="hm-link" x1="0" x2="1" y1="0" y2="0">'
-            '<stop offset="0" stop-color="#64748B" stop-opacity=".5"/><stop offset="1" stop-color="#38BDF8" stop-opacity=".85"/></linearGradient></defs>')
-    return ('<svg viewBox="0 0 420 266" role="img" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" '
+            f'<div class="hm-day"><div class="hm-day-head"><b>{day}</b>'
+            f'<span>40 fallos → <em>{accounts}</em> cuentas</span></div>'
+            f'<svg viewBox="0 30 420 66" aria-hidden="true" focusable="false">{defs}{cells}'
+            f'<path d="M128 {hub[1]} H{hub[0]}" stroke="#64748B" stroke-width="1.2"/>'
+            f'<circle cx="{hub[0]}" cy="{hub[1]}" r="3.2" fill="#94A3B8"/>{links}{nodes}</svg></div>')
+    legend = ('<ul class="hm-legend"><li><i class="sq"></i>intento fallido</li>'
+              '<li><i class="dot"></i>cuenta afectada</li><li><i class="ln"></i>conexión</li></ul>')
+    return ('<div class="hm-net" role="img" '
             'aria-label="Mismo volumen, distinto alcance: 40 fallos sobre 2 cuentas frente a 40 fallos sobre 25 cuentas">'
-            + defs + "".join(panels) + legend + "</svg>")
+            + "".join(panels) + "</div>" + legend)
 
 
 def reference_preview() -> list[tuple[str, str]]:

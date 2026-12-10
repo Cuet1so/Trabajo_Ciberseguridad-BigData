@@ -170,6 +170,7 @@ background:var(--field-bg);border-color:var(--line-strong);transition:border-col
 [data-stale="true"]{opacity:1!important;transition:none!important;filter:none!important}
 /* El aviso del lote en curso flota en una esquina y no desplaza el panel. */
 [data-testid="stMain"] [data-testid="stElementContainer"]:has([data-testid="stSpinner"]){position:absolute;width:0;height:0}
+[data-testid="stMain"] .st-key-playback_timer{position:absolute;width:0;height:0;overflow:visible}
 [data-testid="stMain"] [data-testid="stSpinner"]{position:fixed;right:20px;bottom:20px;z-index:1000;width:max-content;max-width:min(26rem,calc(100vw - 40px));
 background:var(--surface-3);border:1px solid var(--line-strong);border-radius:10px;padding:10px 14px;box-shadow:0 14px 32px -10px rgba(0,0,0,.85)}
 /* Cabecera de telemetría: sin animación de entrada; solo cambian sus valores. */

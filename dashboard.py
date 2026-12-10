@@ -56,7 +56,11 @@ def _table(frame: pd.DataFrame, *, decimals: int = 2, key: str | None = None) ->
         data["Periodo"] = data.Periodo.replace(PERIOD_NAMES)
     numeric = data.select_dtypes(include="number").columns
     formats = {col: (lambda x, d=0 if col in ("Grupo", "Resúmenes", "Registro", "Valor c") else decimals: number(x, d)) for col in numeric}
-    st.dataframe(data.style.format(formats), hide_index=True, width="stretch", key=key)
+    # Pasarela y Periodo quedan fijas: en móvil siguen visibles al desplazar las columnas numéricas.
+    # Anchos explícitos: Streamlit desactiva el anclaje si las columnas fijas superan el 60 % de la tabla.
+    pinned = {col: st.column_config.Column(pinned=True, width=width)
+              for col, width in (("Pasarela", 74), ("Periodo", 112)) if col in data}
+    st.dataframe(data.style.format(formats), hide_index=True, width="stretch", key=key, column_config=pinned)
 
 
 def render_overview(data: DashboardData) -> None:
@@ -351,12 +355,14 @@ def render_spread_check(data: DashboardData) -> None:
         return
     group = int(composition.idxmax())
     table = data.periods[["pasarela", "mitad"]].copy()
-    table["Grupo detectado (%)"] = data.periods[f"porcentaje_grupo_{group}"]
-    table["Perfil fallos repartidos (%)"] = data.periods["porcentaje_fallos_repartidos"]
-    table["Diferencia (p. p.)"] = table["Grupo detectado (%)"] - table["Perfil fallos repartidos (%)"]
+    # Encabezados cortos: el título ya nombra el grupo y el perfil, y la tabla cabe sin scroll a 1024 px.
+    table["Grupo %"] = data.periods[f"porcentaje_grupo_{group}"]
+    table["Perfil %"] = data.periods["porcentaje_fallos_repartidos"]
+    table["Dif. p. p."] = table["Grupo %"] - table["Perfil %"]
     st.markdown(f"**Contraste: Grupo {group} frente al perfil «Fallos repartidos»**")
     st.caption(f"El Grupo {group} es el de mayor proporción de resúmenes con perfil «Fallos repartidos» "
-               f"({number(float(composition.max()), 1)}\u00a0% del grupo). Diferencia en puntos porcentuales.")
+               f"({number(float(composition.max()), 1)}\u00a0% del grupo). Grupo % y Perfil %: porcentaje de resúmenes "
+               "de cada pasarela y periodo; Dif. p. p.: diferencia en puntos porcentuales.")
     _table(table)
 
 
